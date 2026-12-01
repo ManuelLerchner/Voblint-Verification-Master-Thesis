@@ -1,6 +1,6 @@
 # Thesis presentation outline
 
-Working title: **Voblint: Verifying a Context-Sensitive Abstract Interpreter**
+Title (as the thesis): **Voblint: Towards a Verified Goblint-Style Analysis Pipeline in Isabelle/HOL**
 
 Target: **20 minutes, excluding questions**, 25 main slides planned at 19:05. Audience: computer-science students and
 examiners who know programming but not necessarily abstract interpretation,
@@ -31,45 +31,49 @@ it for Voblint.
 
 ## Narrative
 
-The opening follows the thesis introduction (wrong answers from analyzers,
-machine-checked proofs, the kernel checking only against definitions, Goblint's
-modular architecture, the verdicts). The ending follows the thesis conclusion
-(relevance to Goblint, limitations, extensions towards C). In between, the
-explanation pattern of Tom Wheeler's Temporal introduction: a small example,
-complexity that piles up, then the formal answer. The demo is live in the
-browser playground; the deck stays a PDF.
+The opening starts from Goblint as a black box and explains abstract
+interpretation on a small example, then shows that analyzers give wrong
+answers and that machine-checked proofs are now common. The middle introduces
+Voblint, VIMP and its semantics, and walks the soundness chain at one program
+point: compile, split by context, solve, activation traces, and the five rules
+of the cover. The demo is live in the browser playground. The ending covers
+what this means for Goblint, the outlook towards C, and a conclusion that
+mirrors the opening's Goblint picture.
 
 | # | Slide | Time |
 | --- | --- | --- |
 | 1 | Voblint | 0:20 |
-| 2 | Tests check some runs. An analysis covers all of them. | 0:30 |
-| 3 | Goblint: an abstract interpreter for C | 0:35 |
-| 4 | But analyzers are programs, and they give confident wrong answers | 0:45 |
-| 5 | Fixing one bug does not rule out the next: proofs, checked by machines | 0:40 |
-| 6 | The checker checks the proof, not the definitions | 0:50 |
-| 7 | Goblint's architecture lets the proof split along its modules | 0:40 |
-| 8 | What the user sees: four verdicts | 0:35 |
-| 9 | Our language: VIMP, a small C | 0:45 |
-| 10 | Calling contexts decide precision | 1:10 |
-| 11 | Layer 1: one state per node | 0:40 |
-| 12 | Layer 2: one state per (node, context) | 0:40 |
-| 13 | Layer 3: a run as a flat list? | 0:40 |
-| 14 | Layer 4: activation traces | 0:45 |
-| 15 | Activation traces on the example | 0:50 |
-| 16 | The proof contract: five local obligations | 1:05 |
-| 17 | The end-to-end theorem | 0:50 |
-| 18 | Now: the formalization | 1:30 |
-| 19 | What is proved, what is trusted | 0:40 |
-| 20 | What runs, and what holds it up | 0:30 |
-| 21 | What Voblint supports, all covered by the theorem | 0:35 |
-| 22 | Now: the playground | 1:50 |
-| 23 | Relevance to Goblint, and limits | 0:40 |
-| 24 | Outlook: towards C and Goblint | 0:35 |
-| 25 | Conclusion | 0:25 |
+| 2 | Goblint: an abstract interpreter for C | 0:35 |
+| 3 | Tests check some runs. An analysis covers all of them. | 0:25 |
+| 4 | Abstract interpretation computes with sets of states | 0:45 |
+| 5 | Goblint is a large program, and its claims can be wrong | 0:40 |
+| 6 | Not a single case: Goblint's issues labeled unsound | 0:10 |
+| 7 | Machine-checked proofs are everywhere now | 0:40 |
+| 8 | Voblint: Goblint's architecture, with a proof | 0:45 |
+| 9 | What the user sees: four verdicts | 0:35 |
+| 10 | Our language: VIMP, a small C | 0:45 |
+| 11 | A semantics defines what a program does | 0:45 |
+| 12 | What we prove: each set lies inside the next | 0:50 |
+| 13 | Compile: every source run is a graph run | 0:35 |
+| 14 | Split each procedure by context | 0:45 |
+| 15 | Solve: one state per (node, context) | 0:35 |
+| 16 | The usual collecting semantics forgets the caller | 0:45 |
+| 17 | Activation traces: runs, as terms | 0:45 |
+| 18 | Grouped by activation: each call remembers its caller | 0:35 |
+| 19 | Cover: five simple rules | 1:05 |
+| 20 | The end-to-end theorem | 0:50 |
+| 21 | Now: the formalization (interactive) | 1:20 |
+| 22 | What runs, and what holds it up | 0:30 |
+| 23 | What Voblint supports | 0:35 |
+| 24 | Now: the playground (interactive) | 1:50 |
+| 25 | What this means for Goblint | 0:40 |
+| 26 | Next: grow VIMP towards C | 0:40 |
+| 27 | Conclusion: claims with a proof | 0:25 |
+| 28 | Thank you | 0:05 |
 
 Total 19:05. Figures and sources are named in each slide's `sources:` line and speaker notes in `presentation/slides.typ`.
 
-## Sources for slides 3 and 4
+## Sources for the proof milestones (slide 7)
 
 **Checked** means the primary source was read on the given date; **to check**
 means only a lead.

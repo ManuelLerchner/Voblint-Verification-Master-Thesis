@@ -1,0 +1,9 @@
+thesis/shared/programs/division-proved.vimp [interval]
+
+Arithmetic diagnostics
+None
+
+Assertion checks
+Location  Point  Condition  Verdict  State
+--------  -----  ---------  -------  --------------------------
+6:3       pp9    y != x     PROVED   interval: y=[3,5], x=[1,2]

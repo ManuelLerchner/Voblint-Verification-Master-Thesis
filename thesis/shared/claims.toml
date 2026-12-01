@@ -83,6 +83,17 @@ argv = [
 ]
 why = "The contexts the explainer's infinite-system figure (fig:solve-infinite) fills: w in top, f in 0 to 3, h in 0 and 1, g in (0,0) and (1,0)."
 
+[claims.bump-entry-snapshot]
+argv = [
+  "--analysis",
+  "interval",
+  "--context",
+  "entry-state",
+  "--graph-snapshot",
+  "docs/readme-figures/contexts.vimp",
+]
+why = "Talk, cover slide: entry-state contexts give bump one copy per argument, n=[5,5] and n=[4,4], with return values [6,6] and [5,5]."
+
 [claims.pg-contexts-trace]
 argv = [
   "--analysis",
@@ -231,6 +242,14 @@ argv = [
   "thesis/shared/programs/arith-diagnostics.vimp",
 ]
 why = "Chapter 10: one division by a constant zero (ERROR), one by an unconstrained input (WARNING), and a guarded one without diagnostic."
+
+[claims.division-proved]
+argv = ["--analysis", "interval", "thesis/shared/programs/division-proved.vimp"]
+why = "Talk, abstract interpretation slide: the interval box x=[1,2], y=[3,5] misses the line y = x, so y != x is PROVED and the division draws no diagnostic."
+
+[claims.division-alarm]
+argv = ["--analysis", "interval", "thesis/shared/programs/division-alarm.vimp"]
+why = "Talk, abstract interpretation slide: no run has y = x, but the box x=[1,4], y=[2,5] meets that line, so y != x is UNKNOWN and the division warns."
 
 [claims.and-divisor-warning]
 argv = ["--analysis", "interval", "thesis/shared/programs/and-divisor.vimp"]

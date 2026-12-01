@@ -21,9 +21,12 @@
 #let margin = (x: 64pt, y: 48pt)
 
 #let deck(body) = {
-  set document(title: [Voblint: Verifying a Context-Sensitive Abstract Interpreter], author: (
-    "Manuel Lerchner",
-  ))
+  set document(
+    title: [Voblint: Towards a Verified Goblint-Style Analysis Pipeline in Isabelle/HOL],
+    author: (
+      "Manuel Lerchner",
+    ),
+  )
   set page(width: width, height: height, margin: margin, fill: paper)
   // Arrows, crosses and check marks Roboto lacks come from DejaVu Sans Mono.
   set text(font: ("Roboto", "DejaVu Sans Mono"), size: 28pt, fill: ink)
@@ -90,13 +93,27 @@
       ]
       #brand-bar(section)
       #v(40pt)
-      #block(below: 24pt, text(size: 44pt, weight: "bold", title))
+      #let heading = text(size: 44pt, weight: "bold", title)
+      // A title is one line; the build fails on one that would wrap.
+      #context assert(
+        measure(heading).width <= width - 2 * margin.x,
+        message: "slide " + str(id) + ": the title wraps onto a second line",
+      )
+      #block(below: 24pt, heading)
+      // Centre the body below the title. A build must keep its height fixed
+      // across steps (hide what is not shown yet), or its figure would move.
+      #v(1fr)
       #if type(body) == function { body(step) } else { body }
+      #v(1fr)
       #if sources != none { place(bottom + left, cite(sources)) }
       #place(bottom + right, small(if id < 100 { str(id) } else { "B" + str(id - 100) }))
     ]
   }
 }
+
+// Content of a later build step: laid out from the first step on, so the
+// centred slide keeps its height, and drawn once the step is reached.
+#let reveal(shown, body) = if shown { body } else { hide(body) }
 
 // A slide whose only content is one sentence.
 #let statement-slide(id, seconds, kicker, body, notes: []) = page[
@@ -134,7 +151,7 @@
   #text(size: 18pt, fill: c, label)
 ])
 
-// The claim → statement → proof picture; slides 4 and 14 fill it.
+// The claim → statement → proof picture of slide 6.
 #let checked-chain(meaning, statement, proof) = align(center, grid(
   columns: 5,
   align: horizon,
