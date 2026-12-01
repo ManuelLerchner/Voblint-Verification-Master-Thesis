@@ -172,15 +172,17 @@ query handler through which analyses exchange facts:
   show raw.where(block: true): set text(size: 6.5pt)
   thy("dg_spec")
 }
-Every field except the query handler carries, marked $sharp$, the name of the
-corresponding method of `Spec`. A #isatype("call_info") is the call information of @sec:valid: the
-callee, its formal parameters, the actual arguments, and the variable that receives the result.
+Each field but the query handler is named after a `Spec` method, marked $sharp$. A
+#isatype("call_info") holds the callee, formals, arguments, and result variable. Combine runs
+#combineenvh, which merges the exit state into the resume state, then #combineassignh, which
+assigns the result.
 
 With analysis globals, a local state alone no longer fixes which stores it
 describes. The laws therefore take an _environment_ $eta : V_G -> D_G$, from the analysis's
-global names $V_G$ to their values (in Goblint, the manager's `global`), and use a concretization $conc_(D G)(d, eta)$. A
+global names $V_G$ to their values (in Goblint, the manager's `global`). The concretization
+$conc_(D G)(d, eta)$ is the set of stores $d$ describes when the analysis globals hold $eta$. A
 transfer at $d$ and $eta$ returns a local state $d'$ together with the
-contributions $p$ it publishes to analysis globals, and combine at $q$, $r$,
+contributions $p : V_G -> D_G$ it publishes, and combine at $q$, $r$,
 and $eta$ returns a pair $(q', p)$ in the same way. The three laws of
 @sec:sound-core become
 #block(inset: (left: 1.5em, y: 0.3em))[

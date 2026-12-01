@@ -5,7 +5,7 @@
 
 = Conclusion <ch:conclusion>
 
-Voblint shows that the soundness of a Goblint-style analyzer with calling
+Voblint shows that the soundness of a Goblint-style analyzer @vojdani16 with calling
 contexts, side effects, and a verified TD solver can be machine-checked from
 source executions to the verdicts of the analysis function. The result covers
 VIMP, a scalar language with recursive procedures. It is a partial-correctness
@@ -105,7 +105,7 @@ its seed was published, and
 )[pull request 256]
 reordered the two into Goblint's order.
 
-*Proof correctness and proof quality require different checks.* Isabelle checks
+*Proof correctness and proof quality require different checks.* Isabelle @nipkow02 checks
 that the theorems follow from the definitions and assumptions. Human review could
 therefore concentrate on the definitions, the assumptions, and the intended
 meaning of the theorems, while AI agents produced many of the proofs
@@ -185,16 +185,16 @@ the coverage contract refers to the language only through a few step functions
 (@sec:contract), so a feature that changes only these step functions leaves
 the rest of the proof intact. The trace semantics, however, assumes that a callee cannot touch its caller's
 locals, so a return can
-resume the caller with the locals it had before the call (@sec:calls). A heap, the memory that a C
+resume the caller with the locals it had before the call (@sec:calls). A heap, the memory a C
 program allocates at run time, lies outside every frame and outlives the
 activation that allocated it. Like a global variable of VIMP, it would pass
 from caller to callee and back at a call, so it keeps the separation of locals.
-It still needs new step functions for allocation and for access through
+It still needs new step functions for allocation and access through
 pointers, with their transfers and proofs. Pointers into a caller's frame, in
 contrast, let a callee change the caller's locals and break this separation
 @sotin11. Threads add interference, since another thread may change shared
 state between two steps @schwarz21. Both require revisiting the trace semantics
-and its soundness argument.
+and its soundness proof.
 
 Revisions of this scale may become more feasible as AI-assisted tools improve.
 Such tools have already made large-scale mathematical formalization practical

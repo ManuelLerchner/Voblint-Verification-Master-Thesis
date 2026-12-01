@@ -100,7 +100,7 @@ has _code equations_, the executable equations from which Isabelle's code
 generator @haftmann10 produces code (@sec:isabelle), so the generator can
 export it. One #isacmd("export_code")
 declaration emits #isaconst("run_voblint"), #isaconst("render_report"), and the
-constructors and selectors a caller needs into one OCaml file,
+constructors and selectors a caller needs into one OCaml @ocamlmanual file,
 #link(repo-blob + "codegen/generated/ml/Voblint_Generated.ml")[`Voblint_Generated.ml`].
 The command-line tool and the browser playground both call this module through the facade
 #link(repo-blob + "cli/voblint.ml")[`cli/voblint.ml`], which re-exports the
@@ -167,7 +167,8 @@ measurement
 Finding further inefficiencies and improving the generated code is future work.
 
 The command-line tool links the module with the handwritten OCaml into a native
-program. For the playground, #raw("wasm_of_ocaml", lang: "sh") compiles the same code to
+program. For the playground, #raw("wasm_of_ocaml", lang: "sh") @wasmofocaml
+compiles the same code to
 WebAssembly, which a web worker in the reader's browser calls (@fig:build).
 
 A browser worker, however, has a much smaller stack than a native program, so
@@ -184,7 +185,7 @@ to lower the risk that deep recursions, such as the one in #fixture(
   placement: none,
   caption: [How the generated #isaconst("run_voblint") reaches the browser. Build:
     #isacmd("export_code") writes #isaconst("run_voblint") into
-    `Voblint_Generated.ml`, which `dune` and #raw("wasm_of_ocaml", lang: "sh")
+    `Voblint_Generated.ml`, which `dune` @dune and #raw("wasm_of_ocaml", lang: "sh")
     compile with the handwritten OCaml into a WebAssembly bundle. Run: a web
     worker calls the bundle and returns the answer as JSON. Adapted from the
     project site.],
@@ -194,9 +195,10 @@ to lower the risk that deep recursions, such as the one in #fixture(
 
 To explain a run, the command-line tool and the playground can trace the
 solver's steps. The solver trace records when each unknown is queried, which update
-destabilizes which unknown, and where widening applies. Goblint's tracing of
-its top-down solvers reports the same events. Tracing must leave the definitions and proofs of
-the vendored TD solver @tilscher26 untouched. Voblint therefore adds tracing only to the equations
+destabilizes which unknown, and where widening applies. Goblint @vojdani16
+reports the same events when it traces its top-down solvers. Tracing must
+leave the vendored TD solver @tilscher26 and its proofs untouched. Voblint
+therefore adds tracing only to the equations
 that code generation translates. Every traced equation reports each step
 through one constant, #isaconst("trace_event"), which is defined as the unit
 value $()$ and so does nothing in the logic. Each traced equation is thus
@@ -233,7 +235,7 @@ a call creates a new callee context.
 The generated #isaconst("run_voblint") works on a syntax tree and returns a
 typed answer, whereas a user writes source text and reads a report.
 Unverified OCaml bridges both ends. On the input side, an `ocamllex` lexer
-and a Menhir parser turn the source text into an
+@ocamlmanual[Ch.~17] and a Menhir parser @menhir turn the source text into an
 #isatype("imp_prog") and record each check's source position in its label.
 Both are generated from the VIMP grammar manifest (@fig:pipeline). On
 the output side, the generated #isaconst("render_report") turns the report's
@@ -241,8 +243,8 @@ states into text. Handwritten OCaml then either prints the command-line report,
 placing each check at the position its label carries, or serializes the answer
 as JSON. From the JSON, the playground draws the graph and marks the verdicts and
 diagnostics in the editor. The command-line tool and the playground share all
-of this code and differ only in how they receive a request. Inside the generated
-code, the code generator maps HOL's integers to arbitrary-precision Zarith
+of this code and differ only in how they receive a request. The code generator
+maps HOL's integers to arbitrary-precision Zarith @zarith
 integers, as VIMP requires (@sec:vimp-vs-c).
 
 @fig:shell shows, for the program below, the call that #isaconst("run_voblint")

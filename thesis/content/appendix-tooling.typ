@@ -12,12 +12,12 @@ part stale, and keeping them consistent is engineering work outside the proof.
 For this project, the distribution's tools were supplemented with checks
 connecting the theories, analyzer output, and document. A reader commenting on
 Paulson's discussion of proof assistants @paulson26lean also criticized
-Isabelle's build and contribution tooling
+the build and contribution tooling of Isabelle @nipkow02
 (#link("https://github.com/lawrencecpaulson/lawrencecpaulson.github.io/issues/62#issuecomment-4333878708")[reader comment]). The need grew with AI assistance. Agents wrote many proofs
 and much of the surrounding code (#link(<ai-use>)[statement on the use of
   generative AI]), and a reviewer cannot read every line they produce. A change
-therefore counts as done only when deterministic checks pass, so the checks,
-not the agent, decide whether the repository is consistent.
+therefore counts as done only when deterministic checks pass, so the checks
+decide whether the repository is consistent.
 
 == Repository contents and the vendored solver
 
@@ -52,14 +52,14 @@ requires access to that exact dependency.
 #let _pr(n) = "https://github.com/conda-forge/staged-recipes/pull/" + str(n)
 
 The repository relies on several package managers.
-#link("https://pixi.sh")[Pixi] installs Python and the conda-forge packages
-and runs every task, opam installs the OCaml toolchain for the exported
+#link("https://pixi.sh")[Pixi] installs Python and the #link("https://conda-forge.org")[conda-forge] packages
+and runs every task, #link("https://opam.ocaml.org")[opam] installs the OCaml toolchain for the exported
 analyzer and its browser build, and Isabelle is installed separately. The goal
 is a single Pixi file from which one `pixi install` sets up everything. For the
 OCaml side, this requires every package the analyzer builds with on
 conda-forge for all supported platforms. Until recently, however, conda-forge
-carried the OCaml compiler and only a few tools, such as Dune and
-Menhir, and almost none of the libraries below them.
+carried the OCaml compiler and only a few tools, such as #link("https://dune.build")[Dune] and
+Menhir @menhir, and almost none of the libraries below them.
 
 Alongside this thesis, considerable effort went into changing this, together
 with other conda-forge contributors. A #link(_pr(34872))[recipe for ten base
@@ -70,7 +70,7 @@ are under review. `isar-tools` itself #link(_pr(34960))[installs from conda-forg
 the #_cf.len() packages in the
 #link(repo-blob + "manifests/conda-forge-ocaml.toml")[toolchain manifest],
 #_cf-ready are now available on conda-forge, and the others, among them
-`js_of_ocaml` and `ocamlformat`, still come from opam.
+#link("https://ocsigen.org/js_of_ocaml/")[`js_of_ocaml`] and #link("https://github.com/ocaml-ppx/ocamlformat")[`ocamlformat`], still come from opam.
 
 == Derived files and checks
 

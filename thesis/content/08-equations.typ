@@ -344,7 +344,7 @@ the soundness theorem and are proved once for each context policy.
   placement: none,
   caption: [The contexts that $italic("adm")$ admits for a call at site $u$
     from caller context $c$, the context to which the equations route the
-    entry state $e$, and why the two agree. $u dot c$ prepends the site,
+    entry state $e$, and why the two agree. $u dot c$ prepends the site $u$ to the call string $c$,
     $"take"_k$ keeps the first $k$ entries, and $e|_"formals"$ lists the
     values of the formal parameters in $e$.],
 ) <tab:eq-policies>
@@ -522,5 +522,5 @@ assigns, and routing totality gives #oblig("TOTAL").
 
 Theorem 8.1 thus meets the goal of the chapter opening at every solved
 $(v, c)$, for every domain and each policy of @tab:eq-policies. It does not
-compute a post-solution, however. @ch:solving obtains one from the verified TD
+compute a post-solution, however. @ch:solving obtains one from the verified top-down (TD)
 solver whenever a solve terminates.

@@ -53,9 +53,9 @@ individual computation steps (#isaconst("pstep")). The analyzer itself computes
 on a control-flow graph (CFG), whose nodes are program points and whose edges
 are possible steps between them. Every later representation is connected to
 the source executions by proof, which gives an end-to-end formalization from
-the input program to the reported verdicts. Isabelle's code generator then
-exports the proved analysis function to OCaml, where it runs in a command-line
-tool and in a #link(site("playground.html"))[browser playground], a web page
+the input program to the reported verdicts. Isabelle's code generator @haftmann10
+exports the proved analysis function to OCaml @ocamlmanual, where it runs in a
+command-line tool and in a #link(site("playground.html"))[browser playground], a web page
 that analyzes a program the reader enters.
 
 The kernel, however, checks proofs only against the definitions it is given.
@@ -142,7 +142,8 @@ is only as trustworthy as the soundness of the analyzer that gives it.
 == Soundness of existing analyzers <sec:state-of-art>
 
 Most abstract interpreters in practical use have no machine-checked soundness
-proof and rely on testing instead. Livshits et al. observe that virtually all published whole-program analyses
+proof and rely on testing instead. A position paper on unsound analyses observes that
+virtually all published whole-program analyses
 are unsound and that every realistic tool makes unsound choices on purpose
 @livshits15[p. 44]. Most of these analyzers have a sound core that
 over-approximates most language features and models all their possible
@@ -160,9 +161,9 @@ list likely incomplete @goblint-assumptions.
 A documented assumption marks where a soundness claim ends. Within
 that boundary, however, the claim usually rests on an implementation that is
 tested rather than proved. The same holds even for analyzers designed to be sound, apart from a few verified
-ones such as Verasco @jourdan15 (@sec:rel-practice). Testing can still suffice in practice. Goblint, for example, has never produced a false negative on the
+ones such as Verasco @jourdan15 (@sec:rel-practice). Testing can still suffice in practice. Goblint, for example, produced no false negative on the
 benchmark suite of SV-COMP, a competition on programs with known verdicts,
-since its first participation in 2021 @seidl26. The soundness issues mentioned
+in the editions from 2021 through 2026 @seidl26[§6]. The soundness issues mentioned
 above, however, were reported during the same years. A benchmark suite covers
 only finitely many programs, so testing an analyzer is
 as incomplete as testing any other program (@sec:intro-static). A guarantee for every program requires a proof
@@ -217,7 +218,7 @@ callee instead of the callee listing its callers in advance
 
 For a proof, this interface provides the decomposition of @sec:intro-modular.
 The soundness
-argument about programs then needs only the fact that the solver's
+argument about programs then needs only that the solver's
 result satisfies the inequalities. For the solver itself, such a proof
 already exists. The top-down (TD) solver algorithm, including an extension to
 side effects, has been formalized and proved partially correct in Isabelle/HOL
