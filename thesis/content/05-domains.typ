@@ -38,7 +38,7 @@ bottom element as empty stays sound but loses the information that a point
 holding this value is unreachable (@sec:nonrel-state).
 
 @fig:domain-carrier previews the operations and laws of a domain, arranged as a
-hierarchy of locales and Isabelle @nipkow02 type classes, which are locales over one type. A domain such as Interval or Sign
+hierarchy of locales and Isabelle type classes, which are locales over one type @haftmann07. A domain such as Interval or Sign
 proves these laws once, and the framework derives every transfer function from
 its operations (@sec:instances-supply).
 

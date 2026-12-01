@@ -100,7 +100,7 @@ has _code equations_, the executable equations from which Isabelle's code
 generator @haftmann10 produces code (@sec:isabelle), so the generator can
 export it. One #isacmd("export_code")
 declaration emits #isaconst("run_voblint"), #isaconst("render_report"), and the
-constructors and selectors a caller needs into one OCaml @ocamlmanual file,
+constructors and selectors a caller needs into one OCaml file,
 #link(repo-blob + "codegen/generated/ml/Voblint_Generated.ml")[`Voblint_Generated.ml`].
 The command-line tool and the browser playground both call this module through the facade
 #link(repo-blob + "cli/voblint.ml")[`cli/voblint.ml`], which re-exports the

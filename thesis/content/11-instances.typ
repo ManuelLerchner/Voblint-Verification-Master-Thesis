@@ -96,7 +96,7 @@ state of @ch:cooperation
 obligation concerns the initial state, which must describe the initial stores.
 
 We compare the four domains on one loop, the fixture #fixture("12-widening/known-imprecision/05-mine_ex410_stride2_parity.vimp", label: "05-mine_ex410_stride2_parity.vimp"),
-adapted from the Goblint @vojdani16 regression test #link("https://github.com/goblint/analyzer/blob/d155e9e/tests/regression/56-witness/29-mine-tutorial-ex4.10.c")[`56-witness/29-mine-tutorial-ex4.10.c`]
+adapted from a Goblint @vojdani16 regression test #link("https://github.com/goblint/analyzer/blob/d155e9e/tests/regression/56-witness/29-mine-tutorial-ex4.10.c")[`56-witness/29-mine-tutorial-ex4.10.c`]
 (revision `d155e9e`) after Example 4.10 of Miné's tutorial @mine17. In every
 run, $v$ takes the odd values $1, 3, dots, 51$ and the loop exits with
 $v = 51$, so every check holds.

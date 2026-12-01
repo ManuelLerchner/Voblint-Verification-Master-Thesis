@@ -172,10 +172,11 @@ query handler through which analyses exchange facts:
   show raw.where(block: true): set text(size: 6.5pt)
   thy("dg_spec")
 }
-Each field but the query handler is named after a `Spec` method, marked $sharp$. A
-#isatype("call_info") holds the callee, formals, arguments, and result variable. Combine runs
-#combineenvh, which merges the exit state into the resume state, then #combineassignh, which
-assigns the result.
+Every field except the query handler carries, marked $sharp$, the name of the
+corresponding method of `Spec`. A #isatype("call_info") is the call information of @sec:valid: the
+callee, its formal parameters, the actual arguments, and the variable that receives the result.
+Combine runs #combineenvh, which merges the exit state into the resume state, then
+#combineassignh, which assigns the result.
 
 With analysis globals, a local state alone no longer fixes which stores it
 describes. The laws therefore take an _environment_ $eta : V_G -> D_G$, from the analysis's
