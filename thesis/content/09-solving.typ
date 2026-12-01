@@ -16,7 +16,7 @@
 sound. At every node and context, its abstract state describes every store that
 an execution reaches there in that context
 (#isathm("activation_collect_dg_sound")). The TD solver, however, is
-local (@sec:side-effects). It starts from a query and solves only the unknowns
+local (@sec:side-effects). It starts from a query and solves only the local unknowns
 that the query transitively reads, its solved set (@sec:td). On this set its valuation
 satisfies the inequalities, and about all other unknowns it says nothing. An
 execution that reached an unknown outside the solved set would have no
@@ -31,7 +31,7 @@ Voblint reuses the verified TD solver of @sec:td unchanged, through a copy of
 its theories in the repository, the _vendored_ solver. This solver accepts a
 right-hand side only as a strategy tree, uses one
 value type for all unknowns, and allows side effects only to global unknowns. A
-direct encoding of the equations, as in Apinis et al. @apinis12 and Goblint,
+direct encoding of the equations, as in Apinis et al. @apinis12 and Goblint @vojdani16,
 needs features this interface lacks. Voblint closes each gap with an
 adapter on the equations and leaves the solver and its proof as they are
 (@tab:eq-adapters). @ch:equations already stated the equations in the adapted
@@ -246,7 +246,7 @@ result, though not the equations it solves.
 Theorem 8.1 needs a post-solution on a set of unknowns that contains the
 program entry and is closed under execution steps. A solve that terminates
 provides a valuation #sol and a solved set $V$ on which #sol is a
-post-solution (#isathm("td_certified_solver")), but $V$ is closed under the reads of right-hand sides, starting
+post-solution (#isathm("td_certified_solver")), but $V$ is closed under the local reads of right-hand sides, starting
 from the result of `main`. The solver thus works backward from that result,
 whereas executions run forward from the entry.
 
@@ -261,10 +261,10 @@ context policies given as relations
 The final theorem therefore needs no premise about which unknowns the solve
 visited.
 
-The argument applies to a solve that terminates, a property that is not
+The argument applies to a solve that terminates. Termination is not
 proved for the solver (@sec:td). It discovers contexts as it goes, and under
 entry-state contexts a recursion can demand unboundedly many
-(@sec:eval-precision). Isabelle defines the solver on the arguments for which
+(@sec:eval-precision). Isabelle @nipkow02 defines the solver on the arguments for which
 its recursion terminates (@sec:isabelle). Every run of the executable solver
 that returns lies in this domain (#isathm("solve_dom_of_solve_c")), so the
 theorems about the analyzer (@ch:results) need no termination premise beyond

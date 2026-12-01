@@ -24,8 +24,8 @@ analysis to over-approximate the stores at each node and context.
 == Calling contexts and the collecting semantics <sec:why-traces>
 
 A context-sensitive analysis replaces the unknown $[v]$ of a node by unknowns
-$[v, c]$, one per calling context $c$ (@sec:interproc). Seidl et al. state that
-the invariant for $[u, c]$ "only need[s] to take into account executions
+$[v, c]$, one per calling context $c$ (@sec:interproc). In Goblint's design, the
+invariant for $[u, c]$ "only need[s] to take into account executions
 reaching $u$ that satisfy the restriction imposed by context $c$"
 @seidl26[§4]. The abstract state for $[v, c]$ therefore has to describe only a
 subset of the stores that the state for $[v]$ describes, and it can be
@@ -174,8 +174,8 @@ caller resumes even after its runtime stack frame has been removed.
     of (a) to the entry of `dec`, runs its body, and resumes at `pp6`. (c) The same steps in the same
     order, grouped by the activation that executes them. Colors mark each
     step's activation, which the flat list (b) itself does not record. A dashed
-    tag #sym.arrow.r.hook marks a call of the named callee. This is an
-    illustrative execution; stores are omitted.],
+    tag #sym.arrow.r.hook marks a call of the named callee. The execution is
+    illustrative, and stores are omitted.],
 ) <fig:flat-nested>
 
 == Activation traces of graph executions <sec:traces>
@@ -216,7 +216,7 @@ appending $(v,s)$ to its path while keeping its constructor and retained traces
 unchanged.
 
 A single activation may have several successive traces. Its call to a callee
-freezes its current trace; its resumption retains that frozen trace and the
+freezes its current trace, and its resumption retains that frozen trace and the
 finished callee. Consequently, the nested activation boxes in @fig:flat-nested
 summarize an execution, while the trace terms additionally record its successive
 suspensions and resumptions. Calls and returns start new traces instead of
@@ -315,7 +315,7 @@ creating caller, so the return rule finds that caller through
 
 Every valid path is nonempty, so the node and store observers select an
 actual final node-store pair on valid traces. Returning from `dec(2)` thus resumes its creating activation
-`sum(2)`; an unrelated activation cannot be substituted merely because it
+`sum(2)`. An unrelated activation cannot be substituted merely because it
 visits the same call site. The continuation and the combined store come from a
 call edge from the caller's node into the callee's entry, on compiled graphs
 the unique one.
@@ -371,7 +371,7 @@ A context groups activations whose behavior the analysis describes together.
 For the `sum` execution, a context recording the argument at entry can separate
 `sum(2)`, `sum(1)`, and `sum(0)`. A context recording only the most recent
 call site instead groups `sum(1)` and `sum(0)`, since both are called at
-`pp6`. This is a call string (@sec:interproc) bounded to one call site.
+`pp6`. That context is a call string (@sec:interproc) of length one.
 
 One call may have several contexts, for instance when an analysis splits an
 entry state into cases. A policy therefore assigns each call a set of contexts.
@@ -448,7 +448,7 @@ nor validity prevents the empty case.
 The only difference from $cal(C)(v)$ is the condition $"carries"(t,c)$. Consequently,
 $cal(A)(v,c) subset.eq cal(C)(v)$ for every context. If every valid trace
 carries a context, then $cal(C)(v)=union.big_(c in C) cal(A)(v,c)$.
-These sets may overlap: the same trace may carry several contexts, and
+These sets may overlap, since the same trace may carry several contexts, and
 different traces may have the same final store.
 
 #figure(
@@ -540,7 +540,7 @@ contexts. If the policy assigns the call `sum(2)` no context, those
 obligations impose no bound on its result. Yet `main` resumes in its original
 context after the call, where its store still has to be covered. #oblig("TOTAL")
 excludes this gap. It applies to every store in the cover at a call site,
-including stores added by over-approximation; an empty cover imposes no
+including stores added by over-approximation. An empty cover imposes no
 requirement at that site. Without #oblig("TOTAL"), the soundness theorem below
 fails. A checked counterexample meets the other four obligations
 (#isathm("tot_weak_obligations")), yet its cover misses a reached store
@@ -607,7 +607,7 @@ caller, #oblig("TOTAL") supplies a context admitted for the callee's entry. The 
 is covered in that context, and #oblig("RETURN") then covers the resumed store in the
 caller's original context.
 
-In Isabelle, a _locale_ packages fixed parameters and assumptions so that its
+In Isabelle @nipkow02, a _locale_ packages fixed parameters and assumptions so that its
 results can be reused for each instance. The locale
 #isalocale("activation_coverage") assumes exactly these five obligations, so
 every cover that meets them inherits the inclusion above and context existence

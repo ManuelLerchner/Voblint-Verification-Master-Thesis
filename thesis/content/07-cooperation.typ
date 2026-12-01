@@ -89,7 +89,7 @@ $x = y$ at that point (@fig:mcp-step).
     #state("coop-eq-both", "16:7").],
 ) <fig:mcp-step>
 
-Goblint solves this with its
+Goblint @vojdani16 solves this with its
 #link(
   "https://github.com/goblint/analyzer/blob/5320a6b741e50dc049f7a1b85e1709e9565cc54a/src/analyses/mCP.ml",
 )[_master control program_]
@@ -135,7 +135,7 @@ An analysis that cannot answer returns $ltop$, which holds at every store.
 Meeting answers that hold at a store preserves truth there, so the framework
 combines all analyses' answers by meet (@fig:mcp-step).
 Goblint's `MCP.query'` combines answers the
-same way, as formalized by Apinis @apinis14[§5.5].
+same way @apinis14[§5.5].
 
 A transfer may ask several queries, so the framework hands it all answers at
 once, as a _channel_ (#isatype("channel")) that maps every query to its answer.
@@ -181,9 +181,9 @@ concretization is monotone and its operations satisfy their laws whenever
 their channels hold (#isathm("sound_local_spec_iff")). Edge and combine follow
 the analysis contract (@sec:sound-core), and enter requires entry coverage. The handler's answers about $x$ must hold at
 every store in $conc(x)$ where its own channel holds (#isaconst("sound_query")).
-This is the analyses' only mutual assumption. Verasco likewise proves
+Correct answers are the analyses' only mutual assumption. Verasco likewise proves
 transfers under correct-channel hypotheses @jourdan15[§7], following Astrée
-@cousot07astree[§§5.3, 6]; Voblint applies this approach to Goblint's queries.
+@cousot07astree[§§5.3, 6]. Voblint applies this approach to Goblint's queries.
 
 == Soundness of combined analyses #thy-badge("Voblint_Framework", "MCP_Spec") <sec:coop-mcp>
 
@@ -216,7 +216,7 @@ is #verdict-chip(_z("coop-mutual-both").at(3)) (claims
 The solver works on a single product state per node and context. This state
 (#isatype("mcp_st")) has one field per shipped analysis, of which a run uses
 the selected ones (@fig:mcp-combine). Order, join, and widening act field by
-field (#isatype("analysis_product")); transfers may query the other fields. The product describes a store if every
+field (#isatype("analysis_product")). Transfers may query the other fields. The product describes a store if every
 selected field does, so its concretization $conc_M$ (#isaconst("mcp_gamma")) is
 the intersection of the selected fields' concretizations.
 

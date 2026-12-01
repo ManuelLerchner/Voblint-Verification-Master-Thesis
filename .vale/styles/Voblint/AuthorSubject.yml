@@ -1,0 +1,21 @@
+# Supervisor review: "Leroy lists what remains trusted" named an author the
+# text never introduced and read as generated prose. State the claim and cite
+# at its end; name an author only where the comparison is about their work, and
+# then introduce the work first. Surnames come from thesis/literature.bib.
+extends: existence
+message: "Author as sentence subject ('%s'): state the claim and cite at its end, or introduce the work first."
+level: warning
+nonword: true
+tokens:
+  - '\b(?:Abdulaziz|Achim|Aho|Allen|Amaral|Andronick|Apinis|Ballarin|Berdine|Beyer|Blanchet|Blazy|Bloom|Boisseau|Bourdoncle|Brat|Brecknell|Breitner|Bryant|Buchwald|Cachera|Chang|Charlier|Chlipala|Christakis|Clune|Cock|Cortesi|Costan|Cousot|Cuoq|Dabrowski|Dangl|Darais|Delignat-Lavaud|Demange|Derrin|Dietsch|Dreyer|Elkaduwe|Elphinstone|Engelhardt|Erdweg|Erhard|Fecht|Fefferman|Feng|Feret|Fournet|Franceschino|Frielinghaus|Fromherz|Gaubert|Gawlitza|Gladshtein|Gonnord|Gopan|Goubault|Granger|Greenaway|Guyer|Hack|Haftmann|Halbwachs|Hales|Hankin|Heiser|Heizmann|Henry|Hentenryck|Hofmann|Horn|Horwitz|Huang|Hubert|Huffman|Immler|Isychev|Jeannet|Jensen|Jourdan|Journault|Kafle|Kaindlstorfer|Kaliszyk|Kam|Kappelmann|Karbyshev|Keidel|Khedker|Kildall|Kim|Klein|Klinger|Knoop|Kocal|Kolanski|Krebbers|Kurin|Lam|Lammich|Laporte|Leroy|Lim|Livshits|Lochbihler|Lohner|Longa|Manolios|Marmsoler|Maroneze|Martel|Mauborgne|McPeak|Megdiche|Mehta|Memarian|Michelland|Monat|Monate|Monniaux|Munive|Naehrig|Navas|Necula|Nielson|Nipkow|Norrish|O''Hearn|Ouadjaout|Pacalet|Paulson|Pichardie|Pietsch|Plotkin|Pnueli|Popescu|Pottier|Poulsen|Prevosto|Protzenko|Putot|Raad|Rahul|Regehr|Reps|Rice|Rival|Rusu|Saan|Sagiv|Salamon|Sartran|Schinabeck|Schirmer|Schrittwieser|Schwarz|Seidl|Sergey|Serwe|Sethi|Sewell|Sharir|Shi|Sickert|Smaragdakis|Sothanaphan|Sotin|Spina|Sridharan|Stade|Steffen|Stemmler|Sternagel|Stevens|Talpin|Tao|Tarski|Thiemann|Tilscher|Traytel|Tuch|Tuong|Ullman|Ullrich|Urban|Vardoulakis|Vene|Venet|Vilhena|Villard|Vogler|Vojdani|Wasserrab|Weimer|Wenzel|Wieser|Wilhelm|Wimmer|Winwood|Wolff|Yakobowski|Yang|Yi|Zakowski|Zhao)(?:\s+(?:et al\.|and\s+[A-Z][a-z]+))?\s+(?:lists|notes|argues|observes|reports|shows|proves|states|describes|calls|writes|gives|defines|remarks|suggests|claims|explains|presents|introduces|points out|identifies|emphasizes|stresses|warns|concludes|summarizes|names|attributes|counts|measures|formalizes|mechanizes)\b'
+
+tests:
+  - name: fires
+    input: |
+      Leroy lists what remains trusted.
+    want: |
+      1:1:Voblint.AuthorSubject:Author as sentence subject ('Leroy lists'): state the claim and cite at its end, or introduce the work first.
+  - name: clean
+    input: |
+      The trusted base comprises the semantics of Clight.
+    want: ""

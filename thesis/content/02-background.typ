@@ -202,9 +202,10 @@ semantics ${0, dots, 5}$), but $absval(ivl(0, 10))$ also admits $i = 7$, which
 no execution reaches. A description is _more precise_ than
 another if it admits fewer states. Ordered sets make this comparison formal.
 In an ordered set $(lat(D), lle)$ (#isalocale("order")),
-$a lle b$ means that $a$ is at least as precise as $b$ @nipkow14[Def. 10.23].
-For sets of concrete states, the order is inclusion. Isabelle writes the order
-as $<=$, and the listings taken from the theories keep this symbol.
+$a lle b$, or $b lge a$, means that $a$ is at least as precise as $b$
+@nipkow14[Def. 10.23], and $a llt b$ means $a lle b$ and $a != b$. For sets of
+concrete states, the order is inclusion. Isabelle @nipkow02 and the listings
+write the order as $<=$.
 
 Two descriptions reaching a point along different paths must be joined into
 one that covers both. Their _join_ $a ljoin b$ is the least upper bound, the
@@ -326,13 +327,13 @@ Much of abstract interpretation also assumes an abstraction function
 that forms a _Galois connection_ with $conc$ and gives
 every set of states a best abstraction @cousot79[§5.3], the most precise
 domain element whose concretization contains the set. Not every domain
-has such best abstractions, and Cousot and Cousot treat a Galois connection as
-the ideal case that efficient representations do not always meet
-@cousot92plilp[§5]. Voblint uses $conc$ alone, like the verified analyzers of
-Jourdan et al. and of Nipkow @jourdan15[§2] @nipkow12[§5.2], since its
+has such best abstractions, and a Galois connection is the ideal case, which
+efficient representations do not always meet @cousot92plilp[§5]. Voblint uses
+$conc$ alone, like Verasco and Nipkow's verified analyzer
+@jourdan15[§2] @nipkow12[§5.2], since its
 soundness theorem claims coverage and nothing about optimal precision.
 
-The analysis replaces each concrete operation by an abstract one, a _transfer
+The analysis replaces each concrete operation $f$ by an abstract one, a _transfer
 function_ $sh(f) : A -> A$, whose result must describe every state that the
 concrete operation can produce. In general, a program's steps form a relation $->$ on
 $U$, and one state may have several successors, even infinitely many, for example, when the next value is read from user input. The _post-image_
@@ -489,7 +490,7 @@ $ absval(ivl(0, 0)) llt absval(ivl(0, 1)) llt absval(ivl(0, 2)) llt dots. $
 A _widening_ $a widen b$ replaces the update from the old value $a$ to the new
 value $b$ by a guess that lies above both, which keeps the result sound
 (#isalocale("widening")). The standard
-interval widening replaces a growing bound by $+infinity$ @cousot77[§9.2]
+interval widening replaces a growing upper bound by $+infinity$ @cousot77[§9.2]
 @mine17[§4.5.2], so widening at $h$ turns the first change there, from
 $absval(ivl(0, 0))$ to $absval(ivl(0, 1))$, into $absval(ivl(0, +infinity))$ at once. Propagated through the
 loop, this value yields the less precise solution of @fig:loop-solutions,
@@ -558,9 +559,8 @@ contexts (@sec:intro-static) @aho06[§7.2.1]. Its unknowns become pairs $(v, c)$
 $v$ and a context $c$ @apinis12[§3], so every context of a procedure gets its
 own copy of the procedure's unknowns.
 
-Sharir and Pnueli describe two classical choices of what a context records
-@sharir81. A _call string_ is the sequence of call sites along the active chain
-of procedure calls. The call-string approach uses this sequence as the context.
+There are two classical choices of what a context records @sharir81. A _call
+string_ is the sequence of call sites along the active chain of procedure calls. The call-string approach uses this sequence as the context.
 A bound $k$ keeps only the $k$ most recent call sites. With $k = 1$, `bump(5)`
 and `bump(4)` get distinct contexts because they are called from different sites.
 The functional approach
@@ -569,7 +569,7 @@ only entries encountered during analysis. With the entry state as context, `bump
 gets one copy for $absval(ivl(5, 5))$ and one for $absval(ivl(4, 4))$, with the
 results $6$ and $5$. Neither choice subsumes the other. Only entry-state
 contexts separate two calls from one site with different arguments, and only call
-strings separate calls from two sites with the same argument. Apinis et al.
+strings separate calls from two sites with the same argument. Contexts can
 also distinguish calls by only part of the entry state @apinis12[§4], for
 instance by the argument of `bump` alone, ignoring global variables it never
 reads. The
@@ -580,7 +580,7 @@ A context-sensitive analysis handles a call with two abstract operations @apinis
 $enterh$, maps the caller's state before the call to the callee's entry
 state. The callee's context is chosen at the same point, for example as the
 extended call string or as this entry state itself. The second, $combineh$,
-computes the caller's state after the call. It needs the callee's exit state for the return value and the caller's state before the call for the caller's local variables, which the callee does not see. Goblint's
+computes the caller's state after the call. It needs the callee's exit state for the return value and the caller's state before the call for the caller's local variables, which the callee does not see. In Goblint @vojdani16, the
 #link(
   "https://github.com/goblint/analyzer/blob/5320a6b741e50dc049f7a1b85e1709e9565cc54a/src/framework/constraints.ml#L242-L252",
 )[constraint generator]
@@ -612,9 +612,9 @@ their callers are known. The entry's right-hand side therefore cannot list them
 either. Voblint meets this at
 every call (@sec:eq-call).
 
-Side-effecting constraint systems avoid that list. Seidl, Vene, and Müller-Olm
-introduced them for multithreaded programs @seidl03[§3], and Apinis et al. use
-them for context-sensitive analysis @apinis12. While the right-hand side of
+Side-effecting constraint systems avoid that list. They were introduced for
+multithreaded programs @seidl03[§3] and are also used for context-sensitive
+analysis @apinis12. While the right-hand side of
 one unknown is evaluated, it may _publish_ a _contribution_ to another unknown
 as a _side effect_. As in the verified solver, side effects target
 only _global unknowns_ $Unk_G$, which have no right-hand side and receive only

@@ -53,7 +53,7 @@ inputs, and a solve that produces no result, receive an error instead of a
 report (#isathm("run_voblint_report_contract"), #isathm("run_voblint_wf")). The
 end-to-end theorem therefore needs no separate premise about its inputs.
 
-The report (#isatype("analysis_report")) holds the solver's states with their
+The report $"res"$ (#isatype("analysis_report")) holds the solver's states with their
 nodes and contexts, the values of the global unknowns, a verdict for every
 check, and the arithmetic diagnostics. A user, however, asks what holds at a
 point of the source program, whichever call led there, and a source execution
@@ -64,8 +64,8 @@ $
   cal(R)_("res")(v) = union.big_(d in #isaconst("report_states_at") ("res",v)) conc_("res")(d),
 $
 where #isaconst("report_states_at") collects the states at $v$ over all
-contexts and $conc_("res")$ is the concretization of the configured analyses,
-with $conc_("res")(ctor("Bot"))=emptyset$. The report still keeps
+contexts and $conc_("res")$ is the concretization $conc_M$ of the configured analyses,
+with $conc_("res")(ctor("Bot"))=emptyset$. The report keeps
 the states per context, because the coverage contract bounds each context
 separately (@sec:contract).
 

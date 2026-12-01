@@ -7,7 +7,7 @@
 = Related Work <ch:related>
 
 Most parts of Voblint have a precedent,
-from verified analyzers and solvers to Goblint and its local-trace semantics.
+from verified analyzers and solvers to Goblint @vojdani16 and its local-trace semantics.
 The new part is their connection in one mechanized soundness proof
 (@sec:rel-summary).
 
@@ -77,7 +77,7 @@ seven of the analyzers had soundness issues, MOPSA among them
     per program point and context. _Recursion_ says how a recursive call is
     treated. _Analyzed_ means the tool analyzes recursive calls, and _covered_
     means that Voblint's theorem includes them. _Relational_ names the domains
-    that relate variables. Apron is a library of relational numeric domains,
+    that relate variables. Apron is a numeric-domain library with relational domains @jeannet09apron,
     and Voblint's order analysis tracks which variable is at most which.
     Pulse-X's _pure conditions_ constrain variable values separately from its
     assertions about allocated memory @le22[§3, Fig. 1].
@@ -100,8 +100,8 @@ context-sensitive calls. CompCert is a compiler from Clight, a large subset of
 C, to PowerPC assembly, programmed and proved correct in Coq, now Rocq
 @leroy09. Its theorem is semantic preservation, so safety properties proved of
 the source hold for the executable. The compiler is extracted to Caml and
-linked with unverified parts. Leroy lists what remains trusted: the
-semantics of Clight and of the PowerPC assembly, the CIL-based parser, the
+linked with unverified parts. The trusted base comprises the
+semantics of Clight and of the PowerPC assembly, the CIL-based parser @necula02, the
 assembler and the linker, and Coq's extraction together with the Caml compiler
 and run-time system @leroy09[§5]. Voblint's guarantee likewise consists of a
 theorem about the function the tool runs, code generated from the prover, and
@@ -145,7 +145,7 @@ call into several alternatives, however, needs one context for each alternative.
 context policy may therefore admit several contexts for one call, and its
 semantics and proofs cover this case, although the shipped analyses do not use
 it (@sec:contexts). Only Cachera et al. compute the fixpoint with a verified
-solver, and that solver handles only ordinary inequations without side effects
+generic solver, and that solver handles only ordinary inequations without side effects
 @cachera05.
 
 #figure(
@@ -238,7 +238,7 @@ narrowing, they prove minimality of the returned valuation and solved set.
 This requires
 monotone right-hand sides @tilscher26[§6]. CompCert similarly hides its
 intraprocedural dataflow solvers behind a module type whose clients rely only
-on fixpoint properties of the result @compcertKildall @laspina25.
+on specified properties of the result @compcertKildall @laspina25.
 
 Tilscher et al. prove termination for top-down solvers without side effects
 over a finite set of unknowns, with further hypotheses on widening and
@@ -292,7 +292,7 @@ no such bound, which is one reason the termination of the solve is not proved
 == Goblint and its local-trace semantics <sec:rel-goblint>
 
 Voblint follows Goblint's architecture and adapts the local traces of Schwarz
-et al. to activations.
+et al. @schwarz21 to activations.
 
 === VIMP and Goblint's input <sec:rel-goblint-input>
 

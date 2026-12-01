@@ -171,12 +171,12 @@ or $1$, and a condition holds when it is nonzero (#isaconst("truthy")).
 Each operator has its own constructor, because an abstract domain chooses its
 abstract operation by the operator, and the executable analyzer has to make
 this choice by inspecting the syntax. We considered two languages with
-procedures from Isabelle's Archive of Formal Proofs (AFP), IMP2 and Simpl.
+procedures from Isabelle's Archive of Formal Proofs (AFP) @afp, IMP2 and Simpl.
 Both represent operators semantically instead. IMP2 @lammich19imp2 represents a binary operator by a HOL
 function of type #isai("int \<Rightarrow> int \<Rightarrow> int"). Concrete
 evaluation can apply such a function, but executable code cannot compare it
-with another one, so it cannot tell `+` from `*`. IMP2's semantics is also deterministic, so it
-has no input, and its call command takes no arguments and returns no value.
+with another one, so it cannot tell `+` from `*`. IMP2's syntax also has no
+input command, and its call command takes no arguments and returns no value.
 Parameters and results pass through variables set by generated code
 (@ch:related). Schirmer's Simpl @schirmer08simpl is more expressive, with
 nondeterministic specifications and a derived call command that passes
@@ -229,11 +229,12 @@ syntax (#isaconst("source_com") excludes them). They appear only during
 execution, where @sec:pstep uses them for calls and returns.
 
 A program is a list of procedure declarations, each with formal parameters and
-a body, plus a list of global variables (#isatype("imp_prog")). Its procedure
-table $Pi$ looks up a name in that list, and the classifier $cal(G)$ tests
+a body, plus a list of global variables (#isatype("imp_prog")). The procedure
+table $Pi$ maps the name of a declaration $d$ to $"Some"(d)$ and other names
+to $"None"$, and the classifier $cal(G)$ tests
 membership in the globals (#isaconst("declared_global")). The entry procedure
-is the declaration named `main`, and #isaconst("main_body") $Pi$ is its body. @fig:vimp-ast shows the running example in this form. The formal
-development starts from this parsed program, and the parser lies outside the
+is the declaration named `main`, and #isaconst("main_body") $Pi$ is its body. @fig:vimp-ast shows the running example in this form. The proofs
+start from this parsed program, and the parser lies outside the
 theorem (@fig:intro-trust).
 
 // The tree is read from the parser's own output (claim ast-contexts), the JSON
@@ -310,7 +311,7 @@ A body _falls through_ when execution reaches its end without a
 (#isaconst("value_providing")). It requires that the body cannot fall through,
 that it cannot reach a #keyw("return") without a value, and that it can reach a
 #keyw("return") with a value. So every path through the callee that completes returns a value,
-although the callee may still diverge. C11 makes using the value of a call that
+although the callee may still diverge. C11 @iso-c11 makes using the value of a call that
 falls through undefined (#c11("6.9.1p12")). Without the condition, VIMP would
 silently store the $0$ that the reset on entry left in #isaconst("ret_var").
 
@@ -428,8 +429,8 @@ The root activation is modeled without a #ctor("Restore"), since `main` has no
 caller to return to, and a bare #ctor("Unwind") has no step
 (#isathm("pstep_Unwind_stuck")). The source contract therefore rejects
 #keyw("return") in `main` (#isaconst("no_return")). A source execution starts from
-the configuration $(#isaconst("main_body") thin Pi, s_0, [])$, with an initial
-store $s_0$ in #isaconst("cinit_stores") (@sec:vimp-vs-c).
+the configuration $(#isaconst("main_body") thin Pi, s_0, [])$, with
+$s_0$ in #isaconst("cinit_stores"), whose globals are $0$ (@sec:vimp-vs-c).
 
 Just as Nipkow and Klein show that well-typed programs do not get stuck
 @nipkow14[§9.1.2], Voblint proves that well-formed VIMP programs do not. Otherwise,
@@ -478,7 +479,7 @@ the continuation, instead of by following the callee's body (@ch:equations).
 Introducing a graph is a design choice. A _syntax-directed_ analyzer, such as
 that of Nipkow and Klein @nipkow14[Ch. 13], computes its result by recursion
 over the command structure and needs no graph. Voblint instead follows Goblint
-and is _constraint-based_ @apinis12: it turns the program into a system of
+@vojdani16 and is _constraint-based_ @apinis12: it turns the program into a system of
 inequalities over unknowns indexed by the graph's nodes. A generic solver,
 independent of the programming language, then solves this system. Calls need
 no support in the solver, because a call contributes right-hand sides and side
@@ -743,11 +744,11 @@ then also covers every source execution, so soundness needs no converse.
   list $A$ of commands after it, and $F dot.op F'$ for the concatenation of
   frame stacks. The predicate $#isaconst("pop_ready") (w)$ says that the source
   command $w$ is ready to pop its frame.
-  The relation $kappa approx lambda$ relates a source configuration
-  $kappa = (c,s,F)$ (@sec:pstep) to a graph configuration $lambda = (v,s,K)$
-  (@sec:cstep) with the same store $s$. It is defined by the
-  following rules, where $B=(p,b,k,n)$ is
-  a block of a procedure $p$, and $u$ and $italic("es")$ are arbitrary.
+  The relation $kappa approx lambda$ (in Isabelle $Pi, g, p tack.r kappa approx lambda$,
+  for the outermost procedure $p$) relates a source configuration
+  $kappa = (c,s,F)$ to a graph configuration $lambda = (v,s,K)$ with the same store $s$. The rules are
+  the following, where $B=(p,b,k,n)$ is
+  a block of $p$, and $u$ and $italic("es")$ are arbitrary.
 
   $
     sans("Base") quad frac(
@@ -855,7 +856,7 @@ must come from the run.
 
 The proof therefore works on an _annotated copy_ $E$ of the program, which
 labels each command $c$ with the node $"point"(c)$ that the compiler emits for
-it; $"erase"(c)$ removes the labels again. For a well-formed program
+it, and $"erase"$ removes them again. For a well-formed program
 (#isaconst("wf_compile_input")), $E$ compiles to the same graph as the program
 (#isathm("compile_prog_elab_pt")), and every run of the program lifts to a run
 of $E$ whose commands erase to the program's commands (#isathm("psteps_lift")).
@@ -929,7 +930,7 @@ also lacks threads, floating point, `goto`, `break`, `continue`, and exceptions
   kind: image,
   placement: none,
   caption: [Constructs of Goblint's C input that VIMP represents, after the
-    project website's explainer. Dashed regions are omitted; sizes and positions
+    project website's explainer. Dashed regions are omitted, and sizes and positions
     are schematic.],
 ) <fig:vimp-island>
 

@@ -25,7 +25,7 @@ intended meaning.
 
 In the Isabelle development, AI agents generated many proofs, carried out
 refactorings across theories, and transformed tactic-style proofs and
-Sledgehammer output into structured Isar. Once the definitions and locale
+Sledgehammer @sledgehammer output into structured Isar @wenzel99. Once the definitions and locale
 boundaries had stabilized, many of the remaining obligations followed from the
 invariants in a few steps, and agents discharged them with little guidance.
 Agents also proposed designs and drafted planning documents for larger changes,
@@ -61,7 +61,7 @@ of the end-to-end soundness theorem and its companions can be satisfied.
 To detect errors and check consistency across the project, the author directed
 the development of extensive tooling, much of it implemented by agents (@sec:voblint-repo). A regression corpus, including
 ports of Goblint regression tests, records the expected analyzer output, and
-`isar-tools` finds duplicated and unused lemmas in the proofs. Automated checks
+`isar-tools` @isartools finds duplicated and unused lemmas in the proofs. Automated checks
 compare the theories, the generated material, the analyzer, the project site,
 and the text of this thesis with each other. These checks exposed errors that
 manual reading had missed.
@@ -112,8 +112,8 @@ as a measure.
 
 Isabelle/HOL accepts every theorem in the development. Proofs by evaluation,
 used for some facts about fixed programs, additionally rely on Isabelle's code
-generator. This establishes the stated propositions
-relative to their definitions and assumptions, but does not establish that those
+generator. The checked proofs establish the stated propositions
+relative to their definitions and assumptions, but do not establish that those
 definitions faithfully capture the intended language or analysis. Definitions
 and theorem statements were therefore also checked against example programs, the
 regression corpus, and the documented differences between VIMP and C11, much as a human

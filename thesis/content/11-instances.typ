@@ -96,7 +96,7 @@ state of @ch:cooperation
 obligation concerns the initial state, which must describe the initial stores.
 
 We compare the four domains on one loop, the fixture #fixture("12-widening/known-imprecision/05-mine_ex410_stride2_parity.vimp", label: "05-mine_ex410_stride2_parity.vimp"),
-adapted from Goblint's regression test #link("https://github.com/goblint/analyzer/blob/d155e9e/tests/regression/56-witness/29-mine-tutorial-ex4.10.c")[`56-witness/29-mine-tutorial-ex4.10.c`]
+adapted from a Goblint @vojdani16 regression test #link("https://github.com/goblint/analyzer/blob/d155e9e/tests/regression/56-witness/29-mine-tutorial-ex4.10.c")[`56-witness/29-mine-tutorial-ex4.10.c`]
 (revision `d155e9e`) after Example 4.10 of Miné's tutorial @mine17. In every
 run, $v$ takes the odd values $1, 3, dots, 51$ and the loop exits with
 $v = 51$, so every check holds.
@@ -225,9 +225,9 @@ result to sharpen Interval, Parity, and Congruence. The user chooses how often
 these rounds run: never, once, or until the value stops changing, which is the
 default. Every mode keeps the integers a value stands for and only makes the
 value smaller (#isathm("refine_exact"), #isathm("refine_reductive")).
-In the generated OCaml, the default mode iterates without a termination proof,
-so on some inputs the analyzer might not return. Soundness is unaffected, since
-the theorem only speaks about returned reports (@fig:intro-trust).
+In the generated OCaml @ocamlmanual, the default mode iterates without a termination proof,
+so on some inputs the analyzer may not return. Soundness is unaffected, since
+the theorem only covers returned reports (@fig:intro-trust).
 
 The design follows Goblint's integer domain
 #link("https://github.com/goblint/analyzer/blob/5503dec/src/cdomain/value/cdomains/int/intDomTuple.ml")[`IntDomTuple`] at revision `5503dec`. Goblint combines up to six optional components, each enabled by an option. Int always carries
@@ -241,12 +241,12 @@ narrowing, however, Goblint's
 #link(
   "https://github.com/goblint/analyzer/blob/5503dec/src/cdomain/value/cdomains/int/intDomTuple.ml#L421-L431",
 )[`IntDomTuple`]
-performs a reduction that Voblint cannot mirror. The verified TD solver requires the narrowing
+performs a reduction that Voblint cannot mirror. The verified top-down (TD) solver requires the narrowing
 $a narrow b$ of values $b lle a$ to lie between $b$ and $a$ (@sec:widening).
 Reduction only makes a value smaller, so it can push the narrowed value below
 $b$ and break this law
-(#isathm("post_narrow_refinement_would_violate_narrow_ge")). Goblint is not bound by the law, because no proof constrains its lattices,
-and its answers may thus be more precise.
+(#isathm("post_narrow_refinement_would_violate_narrow_ge")). Goblint is not bound by the law, since no proof constrains its lattices,
+so its answers may be more precise.
 
 == The relational order domain #thy-badge("Voblint_Domain", "Order_Lattice") <sec:rel-state>
 

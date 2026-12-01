@@ -37,8 +37,8 @@ exceeds its upper bound, is such a value. An analyzer that treats only the
 bottom element as empty stays sound but loses the information that a point
 holding this value is unreachable (@sec:nonrel-state).
 
-@fig:domain-carrier previews what this chapter builds toward, the operations
-and laws of a domain arranged as a hierarchy of Isabelle classes and locales. A domain such as Interval or Sign
+@fig:domain-carrier previews the operations and laws of a domain, arranged as a
+hierarchy of locales and Isabelle type classes, which are locales over one type @haftmann07. A domain such as Interval or Sign
 proves these laws once, and the framework derives every transfer function from
 its operations (@sec:instances-supply).
 
@@ -695,7 +695,7 @@ Voblint therefore makes unreachability a value of its own. A lifted state
 (#isatype("lifted")) is either #ctor("Bot"), meaning unreachable, or
 $ctor("Lifted")(d)$ for an ordinary state $d$, with #ctor("Bot") below every
 other value and $conc(ctor("Bot")) = emptyset$. Nipkow and Klein use an option
-type for this purpose @nipkow14[§13.7]. Goblint's framework lifts the local
+type for this purpose @nipkow14[§13.7]. Goblint @vojdani16 lifts the local
 state by an outer bottom element for dead code
 (#link("https://github.com/goblint/analyzer/blob/5320a6b741e50dc049f7a1b85e1709e9565cc54a/src/framework/analyses.ml#L120-L135")[`Analyses.Dom`]).
 A Goblint transfer function that finds its path unreachable raises the
@@ -832,7 +832,7 @@ the conjunction (@fig:query-tree).
   placement: none,
   caption: [How #isaconst("check_query") answers a compound condition, in Sign
     with #absval(raw(_q.state)) (claim #claim-ref("dom-query-tree-sign")). Each comparison becomes
-    one of the domain's two comparisons, as $~>$ marks; the answer follows
+    one of the domain's two comparisons, as $~>$ marks. The answer follows
     the colon. Negation flips a definite answer,
     and `&&` is true because both operands are, so the check is
     #_q.verdict.],
@@ -846,7 +846,7 @@ checks.
 
 The queries evaluate both operands of a connective in the same state, so for $x$ in $absval(ivl(1, 2))$,
 `x == 1 || x == 2` stays unknown, although every store satisfies it (claim
-#claim-ref("dom-disjunction-one-state")). Goblint is more precise here. CIL
+#claim-ref("dom-disjunction-one-state")). Goblint is more precise here. CIL @necula02
 compiles `&&` and `||` into branches
 (#link("https://github.com/goblint/cil/blob/003821f1d4a95c758bb255080e9b91a22ea5df31/src/frontc/cabs2cil.ml#L5264-L5299")[`cabs2cil.ml`]),
 and where `x == 1` fails, Goblint's interval refinement narrows $absval(ivl(1, 2))$ to

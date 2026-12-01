@@ -31,3 +31,4 @@ tokens:
   - simply put
   - note that
   - this (?:chapter|section) (?:introduces|describes|discusses|covers)
+  - the following (?:sub)?sections? (?:discuss|describe|present|compare|cover|explain)

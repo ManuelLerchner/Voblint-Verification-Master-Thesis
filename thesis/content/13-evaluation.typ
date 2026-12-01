@@ -20,11 +20,11 @@ analyzer makes, and an analyzer that answers #verdict("UNKNOWN") everywhere
 satisfies it as well (#isathm("unknown_everywhere_sound")). Following
 #cite(<kim26regulatory>, form: "prose", supplement: [§6]), this chapter first
 checks that the premises can hold and that the obligations exclude real
-errors. It then shows, on concrete programs and in comparison with Goblint,
+errors. It then shows, on concrete programs and in comparison with Goblint @vojdani16,
 what precision the analyzer reaches and where it ends, and finally how long the
-generated code takes. The facts below that concern one fixed program are
-proved by Isabelle's `eval` method, which runs generated code and therefore
-also trusts the code generator (@fig:intro-trust).
+generated code takes. Facts below about one fixed program are
+proved by the `eval` method of Isabelle @nipkow02, which runs generated code
+and thus also trusts the code generator (@fig:intro-trust).
 
 == Non-vacuity of the soundness theorems #thy-badge("Voblint_Examples", "Example_Non_Vacuity") <sec:nonvacuity>
 
@@ -247,7 +247,7 @@ nothing grows. The joining rules never widen and keep $absval(ivl(1, 2))$ as
 well. The call in a loop shows the same pattern, and again, only _warrow_ loses
 the bound.
 
-The two recursions separate the joining rules from the warrowing ones. On the
+The recursions separate the joining rules from the warrowing ones. On the
 growing recursion, the argument grows without bound, and the joining rules give
 no answer within the limit. Their solve is expected to diverge, although the
 timeout alone does not show this. The warrowing rules stop at
@@ -334,18 +334,18 @@ programs.
 
 
 The programs of @sec:eval-precision were selected because a mechanism succeeds
-on them, which biases them toward Voblint's strengths. Its limits are better
-measured on programs selected by someone else. Monniaux's tutorial on the flavors of abstract
-interpretation walks through finite lattices, relational domains, widening and
+on them, which biases them toward Voblint's strengths. This section therefore
+uses programs selected independently of Voblint. A tutorial on the flavors of
+abstract interpretation @monniaux24 walks through finite lattices, relational domains, widening and
 narrowing, and alternatives to iterative solving. For each, it gives a small
-program on which a standard analysis gains or loses precision @monniaux24.
+program on which a standard analysis gains or loses precision.
 The tutorial programs expressible in VIMP are adapted into regression fixtures in
 #link(repo-blob + "tests/regression/28-flavors")[`28-flavors`], and Voblint's
 verdicts on them are registered as claims. Each check holds in every execution, so each
 #verdict("UNKNOWN") below is lost precision.
 
-The settings of @tab:flavors are chosen such that each analyzer has its best
-chance on each flavor. Voblint runs Sign, Interval, Int, the reduced product of its four
+The settings of @tab:flavors are chosen to give each analyzer its most precise
+options for each flavor. Voblint runs Sign, Interval, Int, the reduced product of its four
 non-relational domains (@sec:reduced-product), and Int with the order
 analysis, its only relational information.
 
@@ -369,8 +369,8 @@ row "octagons, paths" also adds Goblint's
   "https://github.com/goblint/analyzer/blob/6127869c56c61fa184a830a3fcfb7df44de33829/src/analyses/branchSet.ml",
 )[`branchSet`]
 analysis, which keeps a separate state for each set of branches taken.
-Voblint has neither widening delays nor thresholds. These programs use no
-procedures. A second benchmark compares
+Voblint has neither widening delays nor thresholds. Since these programs use no
+procedures, a second benchmark compares
 calling contexts and update rules for global unknowns (@tab:flavors-ctx).
 
 #figure(
@@ -477,11 +477,9 @@ execution leaves the range of `int`. It can still change an analysis result,
 because an abstract value may reach the limit of `int` although no execution
 does. Goblint then applies its default setting `assume_top` of
 #link("https://github.com/goblint/analyzer/blob/6127869c56c61fa184a830a3fcfb7df44de33829/src/config/options.schema.json#L1640")[`sem.int.signed_overflow`], which gives a
-signed operation that may overflow the whole range of its type. Only one check depends on this setting. @sec:flavors-widening discusses it.
-
-
-The following subsections discuss the column groups of @tab:flavors from left
-to right.
+signed operation that may overflow the whole range of its type. Only the check
+`i >= 0` of the reset at bound depends on this setting, and Goblint's plain Interval
+leaves it unknown under `assume_top` (@sec:flavors-widening).
 
 === Finite lattices <sec:flavors-lattices>
 
@@ -501,7 +499,7 @@ express (@sec:flavors-foiled).
 
 #_flavor("flavors-not-inductive-sign")
 
-Adapting the tutorial loop @monniaux24[slide 27] to start at $4$ rather than
+In the tutorial loop @monniaux24[slide 27], adapted to start at $4$ rather than
 $6$, `i` takes the values $4$ and $2$ at the check, so `i > 0` holds. The property
 is not inductive, however. If all that is known at the loop head is that `i`
 is positive, `i` may be $1$, and the next iteration then yields $-1$. Sign can
@@ -553,9 +551,9 @@ bounded loop, which counts `i` to $10$ (claim
 
 #_flavor("flavors-reset-bound-interval")
 
-Widening sends the upper bound of `i` to $+infinity$; narrowing through
-`i >= 10` restores $9$. The tutorial uses a machine-integer upper bound
-@monniaux24[slide 59]. Both checks are
+Widening sends the upper bound of `i` to $+infinity$, and narrowing through
+`i >= 10` restores $9$. The tutorial's version widens to a machine-integer
+bound instead @monniaux24[slide 59]. Both checks are
 #_vv("flavors-reset-bound-interval", "i <= 9") over
 #absval(raw(claim-check("flavors-reset-bound-interval", "i >= 0").at(4).split("i=").at(1)))
 (claim #claim-ref("flavors-reset-bound-interval")). Goblint's
@@ -566,7 +564,7 @@ operation overflows, Goblint proves `i >= 0` as well (#link(repo-blob + "thesis/
 
 === Programs that defeat narrowing <sec:flavors-foiled>
 
-Two variants of the same counter defeat narrowing. In the
+Narrowing fails on two variants of the same counter. In the
 skipped increment (left), a nondeterministic branch may skip the increment
 @monniaux24[slide 60]. In the reset at equality (right), the counter resets on
 `i == 10` instead of `i >= 10` @monniaux24[slide 77]:
@@ -584,30 +582,30 @@ In the skipped increment, the skipping path carries the loop-head value back
 unchanged. Every interval $absval(ivl(0, c))$ with $c gt.eq 9$ is therefore a
 fixpoint, the widened value included, and a decreasing iteration cannot descend
 below a fixpoint @mine17[§4.7.3, Ex. 4.7] @halbwachs12. In the reset at
-equality, the test removes no bound from an interval, so nothing stops the
-widened bound at $9$. Both checks are #_vv("flavors-skipped-interval", "i <= 9") in
+equality, the test removes no bound from an interval, so narrowing cannot
+restore the bound $9$. Both checks are #_vv("flavors-skipped-interval", "i <= 9") in
 Voblint, with $i in absval(ivl(0, +infinity))$ (claims
 #claim-ref("flavors-skipped-interval") and #claim-ref("flavors-reset-eq-interval")).
-Goblint's octagons do not help either, since the loss comes from the
-iteration.
+Goblint with octagons leaves both checks unknown as well, since widening
+loses the bound in either domain.
 
-The known repairs change how the solver iterates. Goblint proves both checks
+Goblint proves both checks
 when it delays widening by $10$ rounds @blanchet03[§7.1.3], but not by $9$, so
 the delay must exceed the loop bound. It also proves them with threshold
 widening @blanchet03[§7.1.2], but only when the thresholds include the $9$ of
-the check itself. Policy iteration @costan05[§3.2] solves successive selected policies; guided
-static analysis @gopan07 analyzes growing program fragments and can use
-narrowing within each phase. Neither is implemented in Voblint.
+the check itself. Policy iteration @costan05[§3.2] solves successive selected
+policies, and guided static analysis @gopan07[§§3, 4.1] analyzes growing
+program fragments and can use narrowing within each phase. Voblint implements neither.
 
 The flavors benchmark has eight checks on small programs, so it compares the
 mechanisms of the two analyzers and says little about their precision on
-larger programs. On these checks, Voblint loses no precision to verification
-on the mechanisms both analyzers share. With Int and the order
-analysis, it proves five of the eight checks of @tab:flavors, and Goblint's
+larger programs. On these checks, the mechanisms that both analyzers share are
+as precise in Voblint as in Goblint. With Int and the order
+analysis, Voblint proves five of the eight checks of @tab:flavors, and Goblint's
 plain Interval proves three. Across all its settings, Goblint proves all eight,
 though no single setting does, using widening delays, thresholds, and path
-partitioning. Voblint lacks these techniques, whose proof obligations
-@sec:flavors-paths and @sec:flavors-foiled describe.
+partitioning. Voblint implements none of these techniques, and each would need
+its own soundness proof (@sec:flavors-paths).
 
 === Interprocedural precision <sec:flavors-procedures>
 
