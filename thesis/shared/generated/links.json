@@ -414,6 +414,7 @@
     "activation_collect_dg_sound": "thm:activation_collect_dg_sound",
     "activation_collect_sound": "thm:activation_collect_sound",
     "activation_context_rel": "const:activation_context_rel",
+    "activation_path": "type:activation_path",
     "activation_trace": "type:activation_trace",
     "at_node": "const:at_node",
     "bfilter_sound": "thm:bfilter_sound",
