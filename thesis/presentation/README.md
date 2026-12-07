@@ -10,8 +10,9 @@ Outputs are in `build/presentation/`: `voblint-slides.pdf` and
 `speaker-notes.txt`. CI builds the deck in the thesis job, and the site
 publishes it as `slides.pdf`, linked from every page's top navigation.
 
-The deck has 28 slides, planned at 19:15. `build.py` fails on any Typst warning, on main slides out of order, and
-on a main talk over 20 minutes.
+The deck has 22 main slides, planned at 16:30, and 12 backup slides for
+questions; `speech.md` is the spoken script. `build.py` fails on any Typst
+warning, on main slides out of order, and on a main talk over 20 minutes.
 
 ## Style
 
@@ -33,6 +34,9 @@ system fonts ignored, so the deck renders the same locally and in CI.
 - Analyzer verdicts through `claim-check`, guarded by `thesis-claims`.
 - Theorem names through `isathm`, which fails the build on a missing link.
 - Theorem statements through the generated snippets (`shared/generated/snippets`).
+- The generated OCaml beside its Isabelle definition (slide 7), lifted from
+  `codegen/generated/ml/Voblint_Generated.ml` by `build.py`, which lies outside
+  the deck's Typst root.
 - Goblint comparison counts from `goblint-alignment.json`, written from the site.
 - Context grids from the analyzer's graph snapshots (`claim-snapshot`).
 - New drawings (timeline, pipelines, equations, abstract values, traces,

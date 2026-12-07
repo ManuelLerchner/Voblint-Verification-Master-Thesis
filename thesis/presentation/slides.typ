@@ -8,6 +8,7 @@
   isalocale, isathm, isatype, listing, playground-link, site,
 )
 #import "../lib/claims.typ": claim-check, claim-snapshot, snapshot-cluster-of, snapshot-verdict
+#import "../lib/sources.typ": thy
 #import "../lib/stats.typ": stat
 #import "../lib/theme.typ": metro
 
@@ -80,7 +81,7 @@
 #talk-slide(
   2,
   [Goblint: an #b(blue)[abstract interpreter for C]],
-  35,
+  45,
   section: [Motivation],
   [
     // Excerpts of Goblint regression tests and the result each test expects.
@@ -170,24 +171,6 @@
   ],
 )
 
-#talk-slide(
-  3,
-  [Tests check #b(amber)[some] runs. An analysis covers #b(blue)[all] of them.],
-  25,
-  section: [Motivation],
-  [
-    #v(20pt)
-    #align(center, image(svg("runs"), width: 1080pt))
-  ],
-  notes: [
-    How can Goblint warn without running the program? A passing test suite
-    has seen finitely many runs (left). An abstract interpreter computes one
-    region containing every run, tried or not (right), and answers questions
-    such as "can this divisor be zero" for all of them at once. Developers act
-    on these answers without running the program, so the answers have to be
-    right.
-  ],
-)
 
 // Two programs whose runs reach three (x, y) pairs before 1 / (y - x), read
 // from the source. The box is the analyzer's interval state at the check, and
@@ -290,9 +273,9 @@
 }
 
 #talk-slide(
-  4,
+  3,
   [Abstract interpretation computes with #b(blue)[sets of states]],
-  45,
+  60,
   section: [Motivation],
   steps: 4,
   step => [
@@ -310,6 +293,8 @@
   ],
   sources: [Voblint's interval analysis (claims division-proved, division-alarm)],
   notes: [
+    How can Goblint warn without running the program? Tests run finitely
+    many inputs; an abstract interpreter covers every run at once.
     Before the division 1 / (y - x), the runs of this program reach three
     points (orange). It is safe if none lies on the line y = x. The analysis
     never enumerates runs. It keeps one interval per variable, a box (blue),
@@ -323,7 +308,7 @@
 )
 
 #talk-slide(
-  5,
+  4,
   [Goblint is a large program, and its claims #b(red)[can be wrong]],
   40,
   section: [Motivation],
@@ -425,9 +410,9 @@
 
 // Goblint's own issue tracker, as the user captured it on 30 November 2026.
 #talk-slide(
-  6,
+  5,
   [Not a single case: Goblint's issues labeled #b(red)[unsound]],
-  10,
+  25,
   section: [Motivation],
   align(center, block(radius: 10pt, clip: true, image(
     "assets/goblint-unsound-issues.png",
@@ -453,256 +438,226 @@
 ))
 #let theorems-per-dot = 5000
 
+
+// A red wavy underline, as an editor draws under a warning.
+#let squiggly(body, shown: true) = box({
+  body
+  if shown {
+    place(bottom + left, dy: 5pt, context {
+      let w = measure(body).width
+      let n = calc.floor(w / 3pt)
+      curve(
+        stroke: 1.6pt + red,
+        curve.move((0pt, 0pt)),
+        ..range(1, n + 1).map(i => curve.line((i * 3pt, if calc.odd(i) { 3pt } else { 0pt }))),
+      )
+    })
+  }
+})
+
 #talk-slide(
-  7,
-  [Machine-checked proofs are #b(blue)[everywhere now]],
+  6,
+  [A third layer: #b(green)[a proof of the analyzer]],
   40,
   section: [Motivation],
-  [
-    #align(center, cetz.canvas(length: 1cm, {
-      import cetz.draw: *
-      let (first, last) = (proof-years.first().at(0), proof-years.last().at(0))
-      let step = 1.75
-      let x(year) = (year - first) * step
-      let dot = 0.34
-      let per-row = 4
-      // Milestones: leader lines first, so the dots and cards sit on top.
-      let milestones = (
-        (2009, 1.9, "south", [seL4 kernel], "Isabelle", green),
-        (2009, 3.0, "south", [CompCert], "Coq", green),
-        (2015, 5.0, "south-east", [Kepler conjecture], "HOL Light, Isabelle", blue),
-        (2022, 7.0, "south", [Liquid Tensor], "Lean", blue),
-        (2025, 9.4, "south-east", [Busy Beaver 5], "Coq", blue),
-        (2026, 10.5, "south-east", [AWS Nitro hypervisor], "Isabelle", green),
-        (2026, 11.6, "south-east", [Navier–Stokes blow-up], "Lean", red),
-        (2026, 12.7, "south-east", [Riemann Hypothesis], "Lean", red),
-      )
-      for (year, y, _, _, _, c) in milestones {
-        line((x(year) + dot, 0), (x(year) + dot, y), stroke: 1.2pt + c.lighten(30%))
-      }
-      // Cumulative theorems at each year's end, one dot per 5,000:
-      // Isabelle below, Lean on top.
-      let (isa, lean) = (0, 0)
-      for (year, i, l) in proof-years {
-        isa += i
-        lean += l
-        let ni = int(calc.round(isa / theorems-per-dot))
-        let nl = int(calc.round((isa + lean) / theorems-per-dot)) - ni
-        for k in range(ni + nl) {
-          let col = calc.rem(k, per-row)
-          let row = calc.floor(k / per-row)
-          circle(
-            (x(year) + col * dot - 0.1, 0.25 + row * dot),
-            radius: 0.135,
-            fill: if k < ni { blue.lighten(40%) } else { vb.called.lighten(35%) },
-            stroke: none,
-          )
-        }
-      }
-      line((-0.5, 0), (x(last) + 1.6, 0), stroke: 2pt + grey, mark: (end: ">", fill: grey))
-      for year in (2004, 2010, 2015, 2020, 2026) {
-        content((x(year) + dot, -0.2), anchor: "north", text(size: 16pt, fill: grey, str(year)))
-      }
-      for (year, y, anchor, name, tool, c) in milestones {
-        content((x(year) + dot, y), anchor: anchor, padding: 0.05, box(
-          inset: (x: 8pt, y: 5pt),
-          radius: 6pt,
+  steps: 3,
+  step => {
+    let band(n, c, name, desc, visual) = block(
+      width: 100%,
+      height: 104pt,
+      above: 0pt,
+      below: 0pt,
+      radius: 14pt,
+      fill: c.lighten(92%),
+      stroke: 2pt + c,
+      inset: (x: 22pt, y: 10pt),
+      grid(
+        columns: (56pt, 470pt, 1fr),
+        column-gutter: 22pt,
+        align: horizon,
+        circle(radius: 26pt, fill: c, stroke: none, align(center + horizon, text(
+          size: 28pt,
           fill: white,
-          stroke: 1.5pt + c,
-          text(size: 17pt)[#text(weight: "bold", name) #text(size: 13pt, fill: grey)[#tool]],
-        ))
-      }
-      let total(i) = proof-years.map(r => r.at(i)).sum()
-      let thousands(n) = str(calc.round(n / 1000)) + ",000"
-      content((-0.3, 13.4), anchor: "north-west", text(size: 18pt)[
-        machine-checked theorems, one dot per #thousands(theorems-per-dot):\
-        #text(fill: blue.lighten(40%))[●] Isabelle, Archive of Formal Proofs (#thousands(total(1)))\
-        #text(fill: vb.called.lighten(35%))[●] Lean, Mathlib (#thousands(total(2)))
-      ])
-    }))
-  ],
-  sources: [Theorem commands in the AFP (by entry year) and Mathlib (at each year's end), Nov 2026 · red: produced with AI systems],
-  notes: [
-    Fixing one bug does not rule out the next. Ruling out all of them needs a
-    proof that the answers hold for every run, and an analyzer is too complex
-    for a proof checked by reading it. Proof assistants do this at scale, and
-    they are no longer rare. Each dot is five thousand machine-checked
-    theorems: Isabelle's Archive of Formal Proofs below, Lean's Mathlib on top,
-    together about half a million, and growing every year. On top sit the landmarks: the seL4 kernel and the
-    CompCert compiler, the Kepler conjecture, and in 2026 AI-produced Lean
-    proofs of a Navier–Stokes blow-up result and of the Riemann Hypothesis.
-    Check the status of both the week of the talk.
-  ],
-)
-
-#talk-slide(
-  8,
-  [Voblint: Goblint's architecture, #b(green)[with a proof]],
-  45,
-  section: [Motivation],
-  [
-    #align(center, cetz.canvas(length: 1.1cm, {
-      import cetz.draw: *
-      let arrow(a, b) = line(a, b, stroke: 3pt + grey, mark: (end: ">", fill: grey))
-      // The program.
-      merge-path(fill: white, stroke: 2pt + ink, close: true, {
-        line((0, -2.2), (3.0, -2.2), (3.0, 1.4), (2.1, 2.3), (0, 2.3))
-      })
-      line((2.1, 2.3), (2.1, 1.4), (3.0, 1.4), stroke: 2pt + ink)
-      for (i, w) in ((0, 1.8), (1, 2.3), (2, 1.3), (3, 2.1), (4, 1.6)) {
-        line((0.4, 1.2 - i * 0.7), (0.4 + w, 1.2 - i * 0.7), stroke: 5pt + pale)
-      }
-      content((1.5, -2.6), anchor: "north", text(size: 18pt, weight: "bold")[program.vimp])
-
-      // Trusted stages outside the proof.
-      let outside(cx, title, sub) = {
-        rect((cx - 1.5, -1.2), (cx + 1.5, 1.2), radius: 0.25, fill: white, stroke: (
-          paint: amber,
-          thickness: 2pt,
-          dash: "dashed",
-        ))
-        content((cx, 0.25), text(size: 19pt, weight: "bold", title))
-        content((cx, -0.5), text(size: 13pt, fill: grey, sub))
-      }
-      arrow((3.3, 0), (4.3, 0))
-      outside(5.9, [parser], [text → AST])
-
-      // The proved core.
-      let (x0, x1, y0, y1) = (8.0, 19.6, -3.4, 3.6)
-      arrow((7.5, 0), (x0 - 0.1, 0))
-      rect((x0, y0), (x1, y1), radius: 0.4, fill: green.lighten(92%), stroke: 3pt + green)
-      content((x0 + 0.35, y1 - 0.25), anchor: "north-west", image(
-        "assets/isabelle.svg",
-        height: 1.0cm,
-      ))
-      content((x0 + 1.75, y1 - 0.75), anchor: "west", text(
-        size: 19pt,
-        fill: green,
-        weight: "bold",
-      )[proved in Isabelle/HOL])
-      let part(cx, cy, big, small) = {
-        rect(
-          (cx - 1.65, cy - 0.95),
-          (cx + 1.65, cy + 0.95),
-          radius: 0.2,
-          fill: white,
-          stroke: 1.5pt + green,
-        )
-        content((cx, cy + 0.22), text(size: 20pt, weight: "bold", big))
-        content((cx, cy - 0.48), text(size: 13pt, fill: grey, small))
-        circle((cx + 1.65, cy + 0.95), radius: 0.34, fill: green, stroke: 2pt + white)
-        content((cx + 1.65, cy + 0.95), text(size: 15pt, fill: white, weight: "bold")[✓])
-      }
-      let xs = (x0 + 2.0, (x0 + x1) / 2, x1 - 2.0)
-      part(xs.at(0), 0.9, [CFG], [compiled])
-      part(xs.at(1), 0.9, [domains], [sign … int])
-      part(xs.at(2), 0.9, [contexts], [3 policies])
-      let td = (xs.at(0) + xs.at(1)) / 2
-      part(td, -1.9, [TD solver], [prior work])
-      // The solver's proof is not this thesis's: it was verified before.
-      let gold = rgb("#E8A600")
-      let star(c, r) = {
-        let pts = range(10).map(i => {
-          let a = 90deg + i * 36deg
-          let k = if calc.rem(i, 2) == 0 { r } else { r * 0.42 }
-          (c.at(0) + k * calc.cos(a), c.at(1) + k * calc.sin(a))
-        })
-        line(..pts, close: true, fill: gold, stroke: 2pt + white)
-      }
-      star((td - 2.45, -1.9), 0.75)
-      content((td, y0 - 0.25), anchor: "north", text(
-        size: 15pt,
-        fill: gold.darken(25%),
-        weight: "bold",
-      )[★ verified before: Tilscher, Graß, Seidl, NFM 2026])
-      part((xs.at(1) + xs.at(2)) / 2, -1.9, [verdicts], [PROVED, …])
-
-      arrow((x1 + 0.1, 0), (x1 + 1.1, 0))
-      outside(x1 + 2.7, [renderer], [report, graph])
-
-      // Claims.
-      let claims = ([`y != x`: PROVED], [`a == 2`: PROVED])
-      for (i, body) in claims.enumerate() {
-        let y = 1.1 - i * 2.2
-        bezier(
-          (x1 + 4.3, 0),
-          (x1 + 5.6, y),
-          (x1 + 4.9, 0),
-          (x1 + 5.0, y),
-          stroke: 2pt + green.lighten(25%),
-          mark: (end: ">", fill: green),
-        )
-        content((x1 + 5.75, y), anchor: "west", box(
-          inset: (x: 10pt, y: 7pt),
-          radius: 8pt,
-          fill: green,
-          text(size: 18pt, fill: white, weight: "bold")[✓ #body],
-        ))
-      }
-    }))
-    #v(16pt)
-    #align(center, text(
-      size: 24pt,
-    )[Every part proves #b(green)[its own obligation], and one theorem covers the analyzer that runs.])
-  ],
-  sources: [#text(fill: amber)[dashed]: trusted, outside the proof · the thesis's trust-boundary figure],
-  notes: [
-    This thesis builds Voblint: an analyzer with Goblint's architecture whose
-    claims come with a proof. A VIMP program is parsed, then compiled to a
-    control-flow graph; abstract domains and calling contexts define the
-    equations, the top-down solver solves them, and the result becomes
-    verdicts. Every part inside the green box proves its own obligation in
-    Isabelle, and generic theorems combine them into one theorem about the
-    analyzer that actually runs: the code we execute is exported from the same
-    Isabelle definition. The parser and the renderer stay outside the proof;
-    they are tested, not proved. The solver was verified before, by Tilscher,
-    Graß and Seidl; the trace idea comes from Schwarz et al. I built the rest
-    definition by definition, and AI agents wrote many of the proofs.
-  ],
-)
-
-#talk-slide(
-  9,
-  [What the user sees: #b(blue)[four verdicts]],
-  35,
-  section: [Motivation],
-  [
-    #grid(
-      columns: (560pt, 1fr),
-      column-gutter: 40pt,
-      align: horizon,
-      image(pg("clamp.png"), width: 100%),
-      [
-        #set text(size: 23pt)
-        #let row(v, body) = block(below: 18pt, grid(
-          columns: (150pt, 1fr),
-          align: (left + horizon, left + horizon),
-          verdict-tag(v), body,
-        ))
-        #row("PROVED", [holds whenever a run reaches the check])
-        #row("REFUTED", [fails whenever a run reaches it; not a counterexample])
-        #row("DEAD", [no run reaches the check])
-        #row("UNKNOWN", [the analysis cannot decide])
-        #small[Plus a warning at every division whose divisor might be zero.]
-      ],
+          weight: "bold",
+          str(n),
+        ))),
+        [
+          #text(size: 27pt, weight: "bold", fill: c.darken(10%), name)
+          #v(-14pt)
+          #text(size: 19pt, desc)
+        ],
+        align(right + horizon, visual),
+      ),
     )
-  ],
-  sources: [Playground run of the regression test 48-clamp_every_answer (thesis fig:intro-answers)],
+    let link-up(c, label) = block(height: 40pt, above: 0pt, below: 0pt, inset: (left: 41pt), align(
+      horizon,
+      text(
+        size: 19pt,
+        fill: c,
+        weight: "bold",
+      )[#text(size: 28pt)[↑] #h(10pt) #label],
+    ))
+    let code-line(body) = text(size: 17pt, fill: rgb("#D4D4D4"), body)
+    let editor = block(width: 330pt, radius: 10pt, fill: night, inset: (x: 16pt, y: 12pt), align(
+      left,
+      {
+        set par(leading: 0.5em)
+        code-line(raw("int average(int sum, int n) {"))
+        linebreak()
+        code-line[#raw("  return ")#squiggly(raw("sum / n"), shown: step >= 2)#raw(";")]
+        linebreak()
+        code-line(raw("}"))
+      },
+    ))
+    let hover = reveal(step >= 2, box(
+      fill: white,
+      stroke: 1pt + pale,
+      radius: 6pt,
+      inset: (x: 10pt, y: 7pt),
+      text(size: 16pt)[#text(fill: red)[⚠] division might be zero],
+    ))
+
+    band(1, grey.darken(30%), [The program], [C code, as you write it], stack(
+      dir: ltr,
+      spacing: 14pt,
+      align(horizon, hover),
+      editor,
+    ))
+    reveal(step >= 2, link-up(blue, [warns about one program]))
+    reveal(step >= 2, band(
+      2,
+      blue,
+      [The analyzer],
+      [reads the code without running it and underlines what might go wrong.
+        Ideally, it never misses an error.],
+      image("assets/goblint.svg", height: 84pt),
+    ))
+    reveal(step >= 3, link-up(green, [proves it right, for every program]))
+    reveal(step >= 3, band(
+      3,
+      green,
+      [A proof about the analyzer],
+      [shows once that the analyzer never misses an error it looks for.
+        A proof assistant checks every step.],
+      stack(
+        dir: ltr,
+        spacing: 16pt,
+        align(horizon, box(inset: (x: 12pt, y: 8pt), radius: 8pt, fill: green, text(
+          size: 19pt,
+          fill: white,
+          weight: "bold",
+        )[✓ every program])),
+        image("assets/isabelle.svg", height: 84pt),
+      ),
+    ))
+  },
+  sources: [Illustrative program],
   notes: [
-    From the user's side, Voblint answers each check with one of four
-    verdicts. PROVED and REFUTED say nothing about reachability; only DEAD
-    does. A REFUTED check is a real error only if some run reaches it, which
-    Voblint does not prove. This is the playground, which we will use live
-    later.
+    Three layers. At the bottom is the program someone writes. Above it sits
+    the analyzer: think of the squiggly lines your editor draws under code that
+    might fail. It checks one program at a time, and ideally it never misses
+    an error. Slides ago we saw that Goblint's claims can be wrong, so we add a
+    third layer: a proof about the analyzer itself. It is done once, for every
+    program the analyzer will ever see, and a proof assistant checks each
+    step.
   ],
 )
+
+// Isabelle's generated OCaml for one function: build.py lifts it from the
+// exported code and passes it in, so the slide shows what was generated.
+#let plus-parity-ocaml = sys.inputs.at(
+  "plus-parity-ocaml",
+  default: "(* pixi run slides fills this in *)",
+)
+
+#talk-slide(
+  7,
+  [Isabelle is also a #b(blue)[programming language]],
+  40,
+  section: [Motivation],
+  steps: 3,
+  step => {
+    let pane(c, header, body) = block(
+      width: 100%,
+      radius: 12pt,
+      fill: c.lighten(93%),
+      stroke: 2pt + c,
+      inset: (x: 18pt, y: 14pt),
+      {
+        text(size: 20pt, weight: "bold", fill: c.darken(10%), header)
+        v(2pt)
+        body
+      },
+    )
+    let target(what, how) = box(
+      width: 100%,
+      radius: 10pt,
+      fill: white,
+      stroke: 1.5pt + pale,
+      inset: (x: 12pt, y: 10pt),
+      align(center, text(size: 18pt)[#text(weight: "bold", what): #text(fill: grey, how)]),
+    )
+    align(center, text(size: 22pt)[
+      Datatypes, functions and pattern matching, as in OCaml or Haskell, plus a logic to
+      #b(green)[prove facts about them].
+    ])
+    v(10pt)
+    grid(
+      columns: (560pt, 110pt, 1fr),
+      column-gutter: 14pt,
+      align: horizon,
+      pane(green, [Isabelle/HOL: a function and a lemma about it], {
+        set text(size: 13pt)
+        thy("plus_parity")
+        thy("parity_plus_sound")
+        align(right, text(size: 16pt, fill: green, weight: "bold")[✓ proved by case analysis])
+      }),
+      reveal(step >= 2, align(center, stack(
+        spacing: 6pt,
+        text(size: 17pt, fill: blue, raw("export_code")),
+        text(size: 54pt, fill: blue)[⟶],
+      ))),
+      stack(
+        spacing: 12pt,
+        reveal(step >= 2, pane(blue, [Generated OCaml], {
+          set par(leading: 0.42em)
+          text(size: 12pt, raw(plus-parity-ocaml, lang: "ocaml", block: true))
+        })),
+        reveal(step >= 3, grid(
+          columns: (1fr, 1fr),
+          column-gutter: 10pt,
+          target([native], [command line]), target([browser], [WebAssembly]),
+        )),
+      ),
+    )
+    v(8pt)
+    reveal(step >= 3, align(center, text(size: 22pt)[
+      The proofs are about #b(green)[the same function that runs].
+      #text(size: 17pt, fill: grey)[Trusted: Isabelle's code generator and the OCaml compiler.]
+    ]))
+  },
+  sources: [#isathm("parity_plus_sound") · `codegen/generated/ml/Voblint_Generated.ml` · thesis ch. 12, the executable analyzer],
+  notes: [
+    A proof assistant such as Isabelle or Lean is also a functional
+    programming language: you define datatypes and functions with pattern
+    matching, as in OCaml or Haskell, and then prove facts about them. Here
+    is a real function from Voblint, addition on parities, and the lemma that
+    it is sound. Because the analyzer is such a program, the whole analyzer
+    can live inside Isabelle. Isabelle's code generator then exports it as
+    OCaml, which we compile to a native command-line tool and, with
+    WebAssembly, to the browser. The proofs are about the very function that
+    runs. What we trust is the code generator and the OCaml compiler.
+  ],
+)
+
+
 
 // ======================================================= Language, example
 
 #talk-slide(
-  10,
+  8,
   [Our language: VIMP, #b(blue)[a small C]],
-  45,
+  40,
   section: [Example],
   [
     #set text(size: 22pt)
@@ -733,7 +688,12 @@
       ],
     )
     #v(1fr)
-    #align(center, image(svg("island"), height: 350pt))
+    #align(center, image(svg("island"), height: 300pt))
+    #v(6pt)
+    #align(center, text(size: 19pt, fill: rgb("#444"))[
+      Why a new language: IMP2 and Simpl store operators as HOL functions, which the
+      #b(blue)[executable] analyzer cannot inspect.
+    ])
   ],
   sources: [Thesis §3.1 (syntax) and §3.7 (comparison with C11)],
   notes: [
@@ -745,14 +705,17 @@
     arrays and structs, machine integers, threads. Every construct needs a
     semantics, a compiler case and a sound transfer function in every
     domain, so the language is kept small. The picture places VIMP inside
-    the C that Goblint analyzes.
+    the C that Goblint analyzes. Why not an existing Isabelle language? IMP2
+    and Simpl represent an operator as a HOL function, and executable code
+    cannot tell plus from times that way, but a domain picks its abstract operation
+    by the operator.
   ],
 )
 
 #talk-slide(
-  11,
+  9,
   [A semantics defines #b(blue)[what a program does]],
-  45,
+  40,
   section: [Example],
   [
     #grid(
@@ -876,7 +839,7 @@
     content(pos, text(size: 13pt, font: "DejaVu Sans Mono", name))
     let note = states.at(key, default: none)
     if note != none {
-      content((pos.at(0), pos.at(1) - 0.36), anchor: "north", text(
+      content((pos.at(0) + 1.3, pos.at(1)), anchor: "west", text(
         size: 14pt,
         fill: c,
         weight: "bold",
@@ -901,31 +864,60 @@
     }
   }
   content((0, 0.7), text(size: 16pt, weight: "bold", fill: c-main)[main])
-  let by(i) = -0.7 - i * 1.4
-  let cols = copies.enumerate().map(((k, (label, c))) => (3.5 + k * 3.0, label, c))
-  for (x, label, c) in cols {
-    content((x, 0.7), text(size: 16pt, weight: "bold", fill: c)[bump #label])
+  // A later copy starts level with pp3, so its call runs straight through the
+  // first copy's gap between pp0 and exit_bump and its return passes below it.
+  let cols = copies
+    .enumerate()
+    .map(((k, (label, c))) => (3.9 + k * 3.0, if k == 0 { -0.7 } else { my(2) }, label, c))
+  for (k, (x, top, label, c)) in cols.enumerate() {
+    content((x, if k == 0 { 0.7 } else { top + 0.75 }), text(
+      size: 16pt,
+      weight: "bold",
+      fill: c,
+    )[bump #label])
     for (i, n) in ("entry_bump", "pp0", "exit_bump").enumerate() {
-      node((x, by(i)), n, c, label + "/" + n)
-      if i > 0 { edge((x, by(i - 1) - 0.32), (x, by(i) + 0.32), c) }
+      node((x, top - i * 1.4), n, c, label + "/" + n)
+      if i > 0 { edge((x, top - (i - 1) * 1.4 - 0.32), (x, top - i * 1.4 + 0.32), c) }
     }
   }
-  // pp2 enters the first copy and pp3 the last; their exits return below.
-  for (from, to, (x, _, c)) in ((my(1), my(2), cols.first()), (my(2), my(3), cols.last())) {
+  // Leaves and enters nodes horizontally; `dy` ports keep edges sharing a side apart.
+  // `lead-out` and `lead-in` set how far each end runs horizontally before turning.
+  let link(a, b, c, dashed: false, lead-out: 0.9, lead-in: 0.9) = {
+    let s = if b.at(0) > a.at(0) { 1 } else { -1 }
     bezier(
-      (1.2, from),
-      (x - 1.2, by(0)),
-      (2.1, from),
-      (x - 2.1, by(0)),
-      stroke: (paint: c, thickness: 1.5pt, dash: "dashed"),
+      a,
+      b,
+      (a.at(0) + s * lead-out, a.at(1)),
+      (b.at(0) - s * lead-in, b.at(1)),
+      stroke: if dashed { (paint: c, thickness: 1.5pt, dash: "dashed") } else { 1.5pt + c },
       mark: (end: ">", fill: c, size: 0.22),
     )
-    bezier((x - 1.2, by(2)), (1.2, to), (x - 2.1, by(2)), (2.1, to), stroke: 1.5pt + c, mark: (
-      end: ">",
-      fill: c,
-      size: 0.22,
-    ))
   }
+  let port = 0.12
+  let (x0, top0, _, c0) = cols.first()
+  let (x1, top1, _, c1) = cols.last()
+  let shared = cols.len() == 1
+  // pp2 enters the first copy and pp3 the last; their exits return to the next node.
+  // Sharing one entry, pp2's call turns early and pp3's late, so they never meet.
+  let (early, late) = if shared { ((0.25, 1.3), (1.3, 0.5)) } else { ((0.9, 0.9), (0.9, 0.9)) }
+  link(
+    (1.2, my(1)),
+    (x0 - 1.2, top0 + if shared { port } else { 0 }),
+    c0,
+    dashed: true,
+    lead-out: early.at(0),
+    lead-in: early.at(1),
+  )
+  link(
+    (1.2, my(2) + port),
+    (x1 - 1.2, top1 - if shared { port } else { 0 }),
+    c1,
+    dashed: true,
+    lead-out: late.at(0),
+    lead-in: late.at(1),
+  )
+  link((x0 - 1.2, top0 - 2.8 + if shared { port } else { 0 }), (1.2, my(2) - port), c0)
+  link((x1 - 1.2, top1 - 2.8 - if shared { port } else { 0 }), (1.2, my(3)), c1)
 })
 
 // One run of the bump example as (node, store) steps, numbered; the store
@@ -991,87 +983,126 @@
   }
 ]
 
+// The analyzer's pipeline below, the theorem's chain of inclusions above,
+// column by column. Activation traces have no stage in the pipeline: the
+// analyzer never builds them, the proof only uses them to say what a
+// per-context state has to cover.
+#let chain-cell(c, title, sub, dashed: false) = box(
+  width: 100%,
+  height: 112pt,
+  radius: 12pt,
+  fill: if dashed { white } else { c.lighten(92%) },
+  stroke: if dashed { (paint: c, thickness: 2pt, dash: "dashed") } else { 2pt + c },
+  inset: (x: 8pt, y: 8pt),
+  align(center + horizon, {
+    text(size: 21pt, weight: "bold", fill: c.darken(10%), title)
+    linebreak()
+    text(size: 15pt, fill: rgb("#444"), sub)
+  }),
+)
+#let chain-op(body, c: grey) = align(center + horizon, text(
+  size: 34pt,
+  fill: c,
+  weight: "bold",
+  body,
+))
+
 #talk-slide(
-  12,
-  [What we prove: #b(blue)[each set lies inside the next]],
-  50,
+  10,
+  [What runs, and #b(blue)[what is proved about it]],
+  65,
   section: [Proof],
-  [
-    #ring(
-      green,
-      [Verdicts],
-      $cal(V)_"res" (v)$,
-      [stores in which every definite verdict at $v$ holds],
-      ring(
-        blue,
-        [Report],
-        $cal(R)_"res" (v)$,
-        [stores the analysis's state at $v$ describes],
-        ring(
-          vb.cong,
-          [Collecting semantics],
-          $cal(C)(v) = union.big_c cal(A)(v, c)$,
-          [stores of activation traces at $v$, split by context],
-          ring(
-            vb.called,
-            [Graph runs],
-            [#raw("cstep")],
-            [stores runs of the compiled graph hold at $v$],
-            ring(
-              ink,
-              [Source runs],
-              [#raw("pstep")],
-              [stores that runs of the VIMP program reach at $v$],
-              none,
-            ),
-          ),
-        ),
-      ),
+  steps: 3,
+  step => {
+    let c-gap = vb.cong
+    let row-label(body, c) = align(right + horizon, text(size: 20pt, weight: "bold", fill: c, body))
+    let tie(shown, body: none) = reveal(shown, align(center, stack(
+      spacing: 2pt,
+      line(length: 34pt, angle: 90deg, stroke: (paint: grey, thickness: 1.5pt, dash: "dotted")),
+      if body != none { text(size: 14pt, fill: grey, body) },
+    )))
+    let proved = step >= 2
+    grid(
+      columns: (96pt, 1fr, 40pt, 1fr, 40pt, 1fr, 40pt, 1fr, 40pt, 1fr),
+      column-gutter: 4pt,
+      row-gutter: 6pt,
+      align: horizon,
+      // What is proved: each set lies inside the next.
+      reveal(proved, row-label([proved], green)),
+      reveal(proved, chain-cell(ink, [source runs], [stores #raw("pstep") reaches at $v$])),
+      reveal(proved, chain-op[⊆]),
+      reveal(proved, chain-cell(vb.called, [graph runs], [stores #raw("cstep") reaches at $v$])),
+      reveal(proved, chain-op[⊆]),
+      reveal(proved, chain-cell(c-gap, [traces in context $c$], [$cal(A)(v, c)$])),
+      reveal(proved, chain-op[⊆]),
+      reveal(proved, chain-cell(blue, [report], [$gamma(sigma(v, c))$])),
+      reveal(proved, chain-op[⇒]),
+      reveal(proved, chain-cell(green, [verdicts hold], [at $v$, in every such store])),
+      // Which stage each inclusion is about.
+      [], tie(proved), [], tie(proved), [],
+      reveal(step >= 3, align(center, text(size: 15pt, weight: "bold", fill: c-gap)[no stage])),
+      [], tie(proved), [], tie(proved),
+      // What runs: the analyzer's pipeline.
+      row-label([runs], grey.darken(30%)),
+      chain-cell(ink, [program.vimp], [source text]),
+      chain-op[→],
+      chain-cell(vb.called, [CFG], [compiled]),
+      // The pipeline skips the trace column: CFG feeds the equations directly.
+      grid.cell(colspan: 3, layout(size => cetz.canvas(length: 1pt, {
+        import cetz.draw: *
+        let w = size.width / 1pt
+        if step >= 3 {
+          rect((44, -56), (w - 44, 56), radius: 12, fill: white, stroke: (
+            paint: c-gap,
+            thickness: 2pt,
+            dash: "dashed",
+          ))
+          content((w / 2, 34), text(
+            size: 15pt,
+            fill: c-gap.darken(10%),
+            weight: "bold",
+          )[exists only])
+          content((w / 2, -34), text(
+            size: 15pt,
+            fill: c-gap.darken(10%),
+            weight: "bold",
+          )[in the proof])
+        }
+        line((8, 0), (w - 8, 0), stroke: 3pt + grey, mark: (end: ">", fill: grey))
+      }))),
+      chain-cell(blue, [equations, TD solver], [σ per (node, context)]),
+      chain-op[→],
+      chain-cell(green, [verdicts], [PROVED, …]),
     )
-  ],
-  sources: [After the thesis figure "Soundness at a program point as nested sets" · #isathm("run_voblint_source_sound")],
+    v(22pt)
+    reveal(proved, align(center, text(size: 24pt)[
+      Each ⊆ is #b(green)[one theorem]. A step may add stores, which costs precision, but it
+      #b(green)[never loses one].
+    ]))
+  },
+  sources: [#isathm("source_reaches_node_collect") · #isathm("node_collect_eq_Union_activation_of_has_context") · #isathm("run_voblint_covers") · #isathm("analysis_report_verdicts_sound")],
   notes: [
-    Here is what the theorem says, at one program point v. Innermost are the
-    stores that real runs of the VIMP program reach there. They are also
-    stores of runs of the compiled graph. Those are collected, and the
-    collection splits by calling context. The analysis's state at v describes
-    all of them, and the verdicts at v hold in all of those stores. Each set
-    lies inside the next. A step may add stores no run reaches, which costs
-    precision, but it never loses one. The next slides go through the steps
-    from the inside out, on a small example.
+    Bottom row: what runs. A VIMP program is compiled to a control-flow
+    graph, the analysis sets up one equation per node and context, the
+    verified TD solver solves them, and the result becomes verdicts. Click:
+    the top row is what we prove, at one program point v. The stores real
+    runs reach lie inside the stores of graph runs, those inside the stores
+    of activation traces in each context, those inside what the analysis
+    state describes, and there the verdicts hold. Each inclusion is one
+    theorem. Precision may be lost along the chain, real stores never.
+    Click: almost every inclusion sits above a stage of the analyzer. One
+    does not: activation traces. The analyzer never builds a trace, because
+    there are infinitely many runs. Traces exist only in the proof, to say
+    which stores the state of one context has to cover. That column is the
+    new idea of this thesis, and the next slides explain why it is needed.
   ],
 )
 
-#talk-slide(
-  13,
-  [Compile: every source run is #b(blue)[a graph run]],
-  35,
-  section: [Proof],
-  step-slide(
-    box(width: 330pt, vimp(
-      read("/shared/generated/playground/contexts.vimp").trim(),
-      size: 18pt,
-      claim: "bump-entry-snapshot",
-    )),
-    [compile],
-    [every source run (#raw("pstep")) is matched by a graph run (#raw("cstep")): $s in cal(C)(v)$],
-    bump-graph((("", c-five),)),
-  ),
-  sources: [#isathm("source_reaches_node_collect") · thesis ch. 3],
-  notes: [
-    Our running example: bump adds one to its argument, and main calls it
-    with 5 and 4. The compiler turns the program into a control-flow graph,
-    one node per program point, with call and return edges. The first theorem
-    matches every run of the source semantics with a run of the graph. So
-    every store a source run reaches at a point is collected at the node for
-    that point.
-  ],
-)
 
 #talk-slide(
-  14,
+  11,
   [Split each procedure #b(blue)[by context]],
-  45,
+  40,
   section: [Proof],
   [
     #step-slide(
@@ -1117,7 +1148,7 @@
 )
 
 #talk-slide(
-  15,
+  12,
   [Solve: one state per #b(blue)[(node, context)]],
   35,
   section: [Proof],
@@ -1186,10 +1217,1018 @@
   bump-run.filter(r => r.at(1) in ks.pos()).map(((a, k, n, s)) => tup(a, k, n, s)).join(h(5pt))
 )
 
+// Why the graph semantics cannot define "stores at v in context c": a state of
+// cstep is a snapshot (node, store, frames). Once a procedure overwrites its
+// parameter, the snapshot no longer shows the entry value, which is what an
+// entry-state context is made of. A trace starts at the entry and keeps it.
+#let dec-src = "fun dec(x) {\n  x = x - 1;\n  return x;\n}\n\nfun main() {\n  a = dec(1);\n  b = dec(5);\n}"
+#let state-chip(c, body) = box(
+  inset: (x: 10pt, y: 6pt),
+  radius: 6pt,
+  fill: c.lighten(88%),
+  stroke: 1.5pt + c,
+  text(size: 19pt, body),
+)
+
+#talk-slide(
+  13,
+  [A graph state #b(red)[forgets how the call began]],
+  60,
+  section: [Proof],
+  steps: 2,
+  step => {
+    let panel(c, head, body) = block(
+      width: 100%,
+      radius: 12pt,
+      fill: white,
+      stroke: 2pt + c,
+      inset: (x: 18pt, y: 14pt),
+      below: 0pt,
+      {
+        text(size: 21pt, weight: "bold", fill: c.darken(10%), head)
+        v(4pt)
+        body
+      },
+    )
+    grid(
+      columns: (300pt, 1fr),
+      column-gutter: 40pt,
+      align: horizon,
+      vimp(dec-src, size: 19pt),
+      {
+        panel(red, [Graph run: a snapshot at #raw("exit_dec")], {
+          state-chip(
+            red,
+          )[(#raw("exit_dec"), #h(4pt) $x = 0$, #h(4pt) frames: resume #raw("main") after call 1)]
+          v(8pt)
+          text(
+            size: 20pt,
+          )[Context "$x = 1$ on entry"? The store says #b(red)[$x = 0$]: the entry value is overwritten.]
+        })
+        v(18pt)
+        reveal(step >= 2, panel(blue, [Activation trace of #raw("dec(1)")], {
+          stack(
+            dir: ltr,
+            spacing: 8pt,
+            state-chip(blue)[entry #h(3pt) $x = 1$],
+            align(horizon, text(size: 22pt, fill: blue)[→]),
+            state-chip(blue)[$x = 0$],
+            align(horizon, text(size: 22pt, fill: blue)[→]),
+            state-chip(blue)[#raw("exit_dec") #h(3pt) $x = 0$],
+          )
+          v(8pt)
+          text(size: 20pt)[Starts at the entry, so the context #b(blue)[can be read off]: $x = 1$.]
+        }))
+      },
+    )
+    v(16pt)
+    reveal(step >= 2, align(center, text(size: 22pt)[
+      Call sites survive on the stack. Entry values do not.
+      #b(blue)[Traces keep both], for every context policy.
+    ]))
+  },
+  sources: [Illustrative program; node and frame shown schematically · #isatype("cconf") · thesis ch. 4, "Calling contexts and the collecting semantics"],
+  notes: [
+    Why can't we define "the stores at a node in context c" with graph runs?
+    A graph run is a sequence of snapshots: node, current store, frame stack.
+    Take dec(1) here. At exit_dec the snapshot holds x = 0 and a frame that
+    says where to return. With entry-state contexts, the context is x = 1 on
+    entry, and that value is gone: the assignment overwrote it. The frame
+    only says where to resume. Click: an activation trace records one call
+    from its entry, so the context can be read off its first store. Call-site
+    contexts could be recovered from the stack, entry values cannot, and a
+    trace keeps its caller too, so traces carry everything a snapshot has and
+    more. One semantics serves every context policy, and the proof is done
+    once.
+  ],
+)
+
+
+#talk-slide(
+  14,
+  [Grouped by activation: #b(blue)[each call remembers its caller]],
+  45,
+  section: [Proof],
+  [
+    #let marker-chip(a, name) = box(
+      inset: (x: 6pt, y: 4pt),
+      radius: 5pt,
+      stroke: (paint: act-colours.at(a), thickness: 1.2pt, dash: "dashed"),
+      text(size: 16pt, fill: act-colours.at(a), weight: "bold")[↪ #name],
+    )
+    #let act-box(a, name, tag, body, ..inner) = block(
+      width: 100%,
+      inset: 10pt,
+      radius: 10pt,
+      stroke: 2pt + act-colours.at(a),
+      fill: act-colours.at(a).lighten(95%),
+      below: 8pt,
+    )[
+      #text(size: 19pt, weight: "bold", fill: act-colours.at(a), name) #h(8pt) #text(
+        size: 17pt,
+        fill: act-colours.at(a),
+        tag,
+      )
+      #h(10pt) #body
+      #inner.pos().map(x => pad(left: 28pt, x)).join()
+    ]
+    #act-box(
+      0,
+      [main],
+      [],
+      [#steps(1, 2) #marker-chip(1, [bump(5)]) #steps(6) #marker-chip(2, [bump(4)]) #steps(10, 11)],
+      act-box(1, [bump(5)], [context $n = [5,5]$], steps(3, 4, 5)),
+      act-box(2, [bump(4)], [context $n = [4,4]$], steps(7, 8, 9)),
+    )
+    #v(14pt)
+    #align(center, text(size: 24pt)[
+      #text(fill: c-five)[$cal(A)("exit_bump", [5,5]) = {arrow.hook.l 6}$] #h(30pt)
+      #text(fill: c-four)[$cal(A)("exit_bump", [4,4]) = {arrow.hook.l 5}$]
+    ])
+  ],
+  sources: [#isaconst("caller_of") · #isaconst("activation_collect") · #isathm("node_collect_eq_Union_activation_of_has_context") · after the thesis figure of a run grouped by activation],
+  notes: [
+    Activation traces group a run's steps by activation: one box per call,
+    nested inside the activation that called it. Every call knows
+    its caller, and every trace carries its context, here the value of n on
+    entry. So the stores at exit_bump now split by context: the copy for
+    n = 5 has to cover the return 6, the copy for n = 4 the return 5. Since
+    every trace carries a context, their union is the classical collecting
+    semantics.
+  ],
+)
+
+#talk-slide(
+  15,
+  [Cover: #b(green)[five simple rules]],
+  60,
+  section: [Proof],
+  [
+    #grid(
+      columns: (1fr, 380pt),
+      column-gutter: 30pt,
+      align: horizon,
+      [
+        #set text(size: 22pt)
+        A #b(blue)[cover] claims a set of stores for every (node, context).
+        #v(10pt)
+        #let rule(name, body) = block(below: 10pt, grid(
+          columns: (120pt, 1fr),
+          align: (left + horizon, left + horizon),
+          ob(name), body,
+        ))
+        #rule([Init], [the start stores are covered])
+        #rule([Intra], [a step inside a procedure stays covered])
+        #rule([Call], [entering a callee stays covered])
+        #rule([Return], [returning to the caller stays covered])
+        #rule([Total], [every call gets a context])
+        #v(10pt)
+        #block(inset: 14pt, radius: 10pt, fill: marker.lighten(40%))[
+          *Any* cover that keeps the five rules contains every trace:
+          $cal(A)(v, c) subset.eq "cover"(v, c)$, #h(2pt) however it was computed.
+        ]
+        #v(8pt)
+        #text(
+          size: 21pt,
+        )[The analyses are #b(blue)[built to keep them]: $"cover"(v, c) = gamma(sigma(v, c))$.]
+        #v(4pt)
+        #text(
+          size: 19pt,
+          fill: rgb("#444"),
+        )[Proof: induction over the trace rules, one case per kind of step.]
+      ],
+      cetz.canvas(length: 1cm, {
+        import cetz.draw: *
+        let box-at(pos, label, c) = {
+          rect(
+            (pos.at(0) - 2.0, pos.at(1) - 0.55),
+            (pos.at(0) + 2.0, pos.at(1) + 0.55),
+            radius: 0.2,
+            fill: white,
+            stroke: 2pt + c,
+          )
+          content(pos, text(size: 16pt, label))
+        }
+        box-at((0, 0), [start], ink)
+        box-at((0, -3.2), [call site], ink)
+        box-at((7.0, -3.2), [callee entry], c-five)
+        box-at((7.0, -6.4), [callee exit], c-five)
+        box-at((0, -6.4), [after the call], ink)
+        let arr(a, b, label, anchor, c) = {
+          line(a, b, stroke: 2pt + c, mark: (end: ">", fill: c))
+          content((a, 50%, b), anchor: anchor, padding: 0.2, text(size: 15pt, label))
+        }
+        arr((0, 1.6), (0, 0.6), ob([Init]), "west", ink)
+        arr((0, -0.6), (0, -2.6), ob([Intra]), "west", ink)
+        arr((2.05, -3.2), (4.95, -3.2), [#ob([Call])\ #ob([Total])], "south", c-five)
+        arr((7.0, -3.8), (7.0, -5.8), ob([Intra]), "west", c-five)
+        arr((4.95, -6.4), (2.05, -6.4), ob([Return]), "north", c-five)
+        line((0, -3.8), (0, -5.8), stroke: (paint: grey, thickness: 1.5pt, dash: "dashed"))
+      }),
+    )
+  ],
+  sources: [#isalocale("activation_coverage") · #isathm("activation_collect_sound") · Return shown simplified],
+  notes: [
+    How do we connect the two sides without following every trace? Think of
+    a cover: a claimed set of stores for each node and context. If the cover
+    keeps five simple rules, it contains every trace. The start stores are
+    in it. A step inside a procedure stays in it. Entering a callee and
+    returning to the caller stay in it. And every call gets some context.
+    The theorem holds for any cover that keeps the rules, however it was
+    computed. The proof is an induction over the rules that build traces,
+    one case per kind of step, and never enumerates the infinitely many
+    runs. That is what makes the proof modular: each analysis is built
+    so that the concretization of its solution keeps the rules, and inherits
+    the inclusion. Without the last rule, totality, the theorem fails; the
+    thesis has a machine-checked counterexample.
+  ],
+)
+
 #talk-slide(
   16,
-  [The usual collecting semantics #b(red)[forgets the caller]],
+  [The end-to-end theorem],
   45,
+  section: [Proof],
+  [
+    #v(30pt)
+    #set text(size: 26pt)
+    #align(center)[
+      $
+        underbrace(("main", s_0, []) ->_p^* (r, s, F), "a finite source run")
+        quad ==> quad
+        underbrace(exists v. med (r, s, F) ⊳ v, "observed at a node")
+      $
+      #v(10pt)
+      $
+        and quad forall v. med (r, s, F) ⊳ v ==>
+        underbrace(s in cal(C)(v), "collected")
+        and underbrace(s in cal(R)_"res" (v), "described by the report")
+        and underbrace(s in cal(V)_"res" (v), "satisfies the verdicts")
+      $
+    ]
+    #v(20pt)
+    #align(center, text(
+      size: 22pt,
+    )[whenever #raw("run_voblint") returns a report #raw("res"), for every start store with globals 0])
+    #v(10pt)
+    #align(center, text(
+      size: 22pt,
+    )[The command line and the browser run code #b(green)[generated from this same #raw("run_voblint")].])
+  ],
+  sources: [#isathm("run_voblint_source_sound"); the four links: #isathm("source_reaches_node_collect"), #isathm("node_collect_eq_Union_activation_of_has_context"), #isathm("run_voblint_covers"), #isathm("analysis_report_verdicts_sound")],
+  notes: [
+    Chaining the links gives the end-to-end theorem about run_voblint, the
+    function the command line and the browser call. Take any finite run of
+    the source program from a start store. Then the run is observed at some
+    node, and at every node it is observed at, its store is collected, is
+    described by the report, and satisfies every definite verdict. The run
+    may be a prefix of a non-terminating one. If the solver does not finish
+    there is no report and nothing is claimed: partial correctness. And
+    the code you are about to see in the browser is generated from this very
+    function.
+  ],
+)
+
+#let formal-link(body) = box(
+  inset: (x: 12pt, y: 7pt),
+  radius: 8pt,
+  fill: white,
+  stroke: 1.5pt + green,
+  text(size: 20pt, body),
+)
+
+
+
+
+// ================================================================== Demo
+
+#let domain-card(name, fig, line) = box(
+  width: 186pt,
+  height: 215pt,
+  radius: 12pt,
+  fill: white,
+  stroke: 1.5pt + pale,
+  inset: 12pt,
+)[
+  #align(center, box(height: 100pt, align(horizon, fig)))
+  #v(4pt)
+  #text(size: 22pt, weight: "bold", name)\
+  #text(size: 16pt, fill: rgb("#444"), line)
+]
+#let lattice(top, mid, bot) = cetz.canvas(length: 0.68cm, {
+  import cetz.draw: *
+  // Each element is a pill sized to its label, so longer names fit.
+  let dot(pos, label) = content(pos, box(
+    inset: (x: 4pt, y: 3pt),
+    radius: 8pt,
+    fill: white,
+    stroke: 1.5pt + ink,
+    text(size: 11pt, label),
+  ))
+  let w = (mid.len() - 1) * 1.9
+  for (i, m) in mid.enumerate() {
+    let x = i * 1.9 - w / 2
+    line((0, 2.2), (x, 0), stroke: 1pt + grey)
+    line((x, 0), (0, -2.2), stroke: 1pt + grey)
+  }
+  dot((0, 2.2), top)
+  for (i, m) in mid.enumerate() { dot((i * 1.9 - w / 2, 0), m) }
+  dot((0, -2.2), bot)
+})
+
+
+#let try-row(what, links) = block(below: 14pt, grid(
+  columns: (340pt, 580pt),
+  column-gutter: 20pt,
+  align: (left + horizon, left + horizon),
+  text(size: 24pt, weight: "bold", what),
+  links
+    .map(((label, url)) => link(url, box(
+      inset: (x: 12pt, y: 7pt),
+      radius: 8pt,
+      fill: white,
+      stroke: 1.5pt + blue,
+      text(size: 20pt, fill: blue)[#label ↗],
+    )))
+    .join(h(10pt)),
+))
+
+#talk-slide(
+  17,
+  [The theorem's subject, #b(blue)[running live]],
+  120,
+  section: [Demo],
+  [
+    #v(10pt)
+    #align(center, block(width: 920pt)[
+      #try-row([Calling contexts], (
+        ([none], claim-playground-link("ctx-demo-none")),
+        ([call string 1], claim-playground-link("ctx-demo-k1")),
+        ([call string 2], claim-playground-link("ctx-demo-k2")),
+        ([entry state], claim-playground-link("ctx-demo-entry")),
+      ))
+      #try-row([Mixed flow sensitivity: globals], (
+        ([flow-sensitive], claim-playground-link("mixed-flow-sign")),
+        ([flow-insensitive], claim-playground-link("mixed-flow-sign-shared", graph: "analysis")),
+      ))
+      #try-row([The remainder bug], (
+        ([congruence], claim-playground-link("goblint-1161-congruence")),
+        ([Int], claim-playground-link("goblint-1161-int")),
+      ))
+      #try-row([All four verdicts], (([clamp], claim-playground-link("intro-answers")),))
+    ])
+    #v(16pt)
+    #align(center, text(size: 22pt)[
+      Generated from #raw("run_voblint"): every PROVED here is covered by the theorem,\
+      in each of the #b(blue)[1,890 configurations].
+    ])
+    #v(6pt)
+    #align(center, small[Compiled to WebAssembly. Each link opens the program with its settings.])
+  ],
+  notes: [
+    Live demo, about two minutes; click the links. 1. Contexts: the scale/wrap
+    program under none, call string 1, call string 2, entry state; watch the
+    graph grow a box per context and a == 2 flip to PROVED. 2. Mixed flow
+    sensitivity: the same program with globals carried in each point's state,
+    then on one shared, flow-insensitive unknown per global; 0 < y is proved
+    only in the first. This is the D/G split Goblint uses for threads. 3. The
+    remainder bug: congruence says UNKNOWN, Int refutes the wrong check. 4.
+    Clamp shows all four verdicts: PROVED holds whenever a run reaches the
+    check, REFUTED fails whenever one does but is no counterexample, DEAD is
+    unreachable, UNKNOWN undecided. Say it: this is not a mock-up, it is
+    code generated from run_voblint, so every PROVED on screen is covered by
+    the theorem, for every one of the 1,890 configurations.
+  ],
+)
+
+// ============================================================ Conclusion
+
+#let alignment = json("/shared/generated/goblint-alignment.json").rows
+#let count(status) = alignment.filter(r => r.status == status).len()
+
+// Analyzer size in lines of OCaml: Goblint's src/ without vendored code at
+// goblint/analyzer 17d08e4, measured for this talk; Voblint's analyzer is the
+// code generated from Isabelle. Circle areas follow the line counts.
+#let goblint-ocaml-lines = 82187
+
+#let claim-col(c, head, body, dashed: false) = block(
+  width: 100%,
+  height: 400pt,
+  radius: 14pt,
+  fill: c.lighten(93%),
+  stroke: if dashed { (paint: c, thickness: 2pt, dash: "dashed") } else { 2pt + c },
+  inset: (x: 20pt, y: 16pt),
+  {
+    text(size: 26pt, weight: "bold", fill: c.darken(10%), head)
+    v(8pt)
+    set text(size: 22pt)
+    set list(spacing: 16pt)
+    body
+  },
+)
+
+#talk-slide(
+  18,
+  [Proved, trusted, #b(blue)[argued]],
+  60,
+  section: [Conclusion],
+  {
+    grid(
+      columns: (1fr, 1fr, 1fr),
+      column-gutter: 22pt,
+      claim-col(green, [Proved], [
+        - from #raw("pstep") runs to the verdicts of #raw("run_voblint")
+        - for every program and every configuration
+        - #stat("isabelle.lines") lines of Isabelle, checked by its kernel
+      ]),
+      claim-col(amber, dashed: true, [Trusted], [
+        - Isabelle's code generator
+        - the OCaml and WebAssembly toolchains, Zarith
+        - #stat("handwritten_ocaml") lines of handwritten parser and rendering glue, tested on
+          #stat("corpus.cases") regression programs
+      ]),
+      claim-col(blue, [Argued], [
+        Does #raw("pstep") mean what C means? Not a theorem: the thesis compares VIMP with C11
+        rule by rule.
+        #v(6pt)
+        #box(inset: 10pt, radius: 8pt, fill: white, stroke: 1.5pt + blue)[
+          `-5 % 2` is $-1$: #isaconst("c_mod") truncates, as C11 §6.5.5p6 requires, the rule
+          Goblint's bug broke.
+        ]
+        #v(6pt)
+        Differs on purpose: unbounded integers, `x / 0 = 0`.
+      ]),
+    )
+  },
+  sources: [Thesis: "Scope of the soundness theorem" (ch. 1), the executable analyzer (ch. 12), "Comparison of VIMP with C" (ch. 3)],
+  notes: [
+    A committee member asks: you say verified, what could still be wrong?
+    Three different answers. Proved: Isabelle checks that every verdict of
+    run_voblint holds for every run of pstep, for every program and every
+    configuration. Trusted: what turns the proved function into running
+    code, the code generator, the OCaml and WebAssembly toolchains and the
+    integer library, plus the handwritten parser and rendering glue, which
+    the regression corpus tests. Argued: whether pstep describes C at all.
+    That cannot be a theorem, because pstep is the definition. The thesis
+    argues it rule by rule against the C11 standard. Remember Goblint's
+    remainder bug: VIMP's remainder truncates toward zero, as C11 requires,
+    so -5 % 2 is -1. Where VIMP differs on purpose, unbounded integers and
+    division by zero, the thesis lists it.
+  ],
+)
+
+#talk-slide(
+  19,
+  [What is #b(green)[new], and what is #b(grey.darken(30%))[inherited]],
+  45,
+  section: [Conclusion],
+  {
+    let col(c, head, body) = block(
+      width: 100%,
+      height: 360pt,
+      radius: 14pt,
+      fill: c.lighten(93%),
+      stroke: 2pt + c,
+      inset: (x: 22pt, y: 16pt),
+      {
+        text(size: 26pt, weight: "bold", fill: c.darken(10%), head)
+        v(6pt)
+        set text(size: 24pt)
+        set list(spacing: 18pt)
+        body
+      },
+    )
+    grid(
+      columns: (1fr, 1fr),
+      column-gutter: 26pt,
+      col(green, [New in this work], [
+        - #b(green)[end-to-end soundness] of #raw("run_voblint"), the function that runs
+        - #b(green)[activation traces]: a concrete meaning for calling contexts
+        - separately proved domains, context policies and analyses, composed for every
+          configuration
+      ]),
+      col(grey.darken(30%), [Inherited], [
+        - TD solver and its proof: Tilscher, Graß, Seidl
+        - update rules for globals: Stemmler et al.
+        - local traces, the model for activation traces: Schwarz et al.
+        - the architecture: Goblint
+        - abstract interpretation, widening: Cousot and Cousot
+      ]),
+    )
+    v(14pt)
+    align(center, text(size: 20pt, fill: grey)[
+      As far as I know, no earlier mechanization connects source runs through calling contexts to a
+      verified solver.
+    ])
+  },
+  sources: [Thesis: contributions (ch. 1), "Closest prior work and reused components" (ch. 14) · TD solver: NFM 2026 · local traces: SAS 2021],
+  notes: [
+    What is mine and what is not. New: the end-to-end theorem about
+    run_voblint, the same function the command line and the browser run;
+    activation traces, which give calling contexts a concrete meaning; and
+    the split into separately proved components that generic theorems
+    compose for every configuration. Inherited: the TD solver and its proof,
+    by Tilscher, Graß and Seidl; the update rules for globals, Stemmler et
+    al.; local traces, the model for activation traces, Schwarz et al.;
+    Goblint's architecture; and abstract interpretation itself, Cousot and
+    Cousot. As far as I know, no earlier mechanization connects source runs
+    through calling contexts to a verified solver.
+  ],
+)
+
+#talk-slide(
+  20,
+  [Next: grow VIMP #b(blue)[towards C]],
+  30,
+  section: [Conclusion],
+  [
+    #align(center, cetz.canvas(length: 1cm, {
+      import cetz.draw: *
+      // Rings of C around VIMP: what each step costs the proof.
+      let ring(r, c, label, y) = {
+        circle((0, 0), radius: (r * 2.1, r), fill: c.lighten(90%), stroke: 2pt + c)
+        content((0, r - 0.35), anchor: "north", text(
+          size: 17pt,
+          weight: "bold",
+          fill: c.darken(15%),
+          label,
+        ))
+      }
+      ring(5.4, red, [new trace semantics], 0)
+      ring(3.7, amber, [new step functions], 0)
+      ring(2.2, green, [VIMP today], 0)
+      content((0, -0.2), text(size: 15pt)[integers · globals · procedures · checks])
+      let feature(pos, body, c) = content(pos, box(
+        inset: (x: 10pt, y: 6pt),
+        radius: 12pt,
+        fill: white,
+        stroke: 2pt + c,
+        text(size: 17pt, body),
+      ))
+      feature((-5.4, -1.6), [machine integers, then bitfields], amber)
+      feature((5.4, -1.6), [heap], amber)
+      feature((-6.4, -3.9), [pointers into frames], red)
+      feature((6.4, -3.9), [threads], red)
+    }))
+    #v(12pt)
+    #align(center, box(
+      inset: 12pt,
+      radius: 10pt,
+      stroke: 2pt + green,
+      fill: green.lighten(90%),
+      text(size: 20pt)[
+        #b(green)[More analyses, same proof:] #h(6pt) relational domains · path-sensitive analyses
+      ],
+    ))
+  ],
+  sources: [Thesis §15.3 · Voblint PR 357 (machine integers) · Goblint PR 1623 (bitfield domain)],
+  notes: [
+    Where it goes from here. Some extensions fit the current proof, because
+    each soundness proof stays within its own obligations: more analyses,
+    such as relational domains or path-sensitive analyses. Others need new
+    step functions in the semantics: machine integers, developed separately
+    in pull request 357, after which Goblint's bitfield domain is a natural
+    next analysis, and a heap. Pointers into a caller's frame and threads
+    break the separation the trace semantics relies on, so they require a
+    new trace semantics.
+  ],
+)
+
+#talk-slide(
+  21,
+  [Conclusion: claims #b(green)[with a proof]],
+  30,
+  section: [Conclusion],
+  [
+    // The picture of the Goblint slide, answered: the same shape, with every
+    // claim backed by the end-to-end theorem.
+    #align(center, cetz.canvas(length: 1.22cm, {
+      import cetz.draw: *
+      merge-path(fill: white, stroke: 2pt + ink, close: true, {
+        line((0, -2.6), (3.6, -2.6), (3.6, 1.8), (2.6, 2.8), (0, 2.8))
+      })
+      line((2.6, 2.8), (2.6, 1.8), (3.6, 1.8), stroke: 2pt + ink)
+      for (i, w) in ((0, 2.2), (1, 2.8), (2, 1.6), (3, 2.6), (4, 2.0), (5, 2.4)) {
+        line((0.45, 1.6 - i * 0.7), (0.45 + w, 1.6 - i * 0.7), stroke: 5pt + pale)
+      }
+      content((1.8, -3.0), anchor: "north", text(size: 20pt, weight: "bold")[program.vimp])
+      line((4.0, 0.1), (5.4, 0.1), stroke: 3pt + grey, mark: (end: ">", fill: grey))
+      let (x0, x1, y0, y1) = (5.7, 18.3, -3.6, 3.8)
+      rect((x0, y0), (x1, y1), radius: 0.4, fill: green.lighten(90%), stroke: 3pt + green)
+      content(((x0 + x1) / 2, 0.9), image("assets/isabelle.svg", height: 2.6cm))
+      content(((x0 + x1) / 2, -1.6), text(size: 28pt, weight: "bold")[Voblint])
+      content(((x0 + x1) / 2, -2.5), text(
+        size: 17pt,
+        fill: grey,
+      )[proved in Isabelle · runs in a terminal and the browser])
+      let claims = ([`y != x`], [`a == 6`], [`b == 5`])
+      for (i, body) in claims.enumerate() {
+        let y = 2.2 - i * 2.2
+        bezier(
+          (x1 + 0.3, 0.1),
+          (21.0, y),
+          (x1 + 1.4, 0.1),
+          (19.8, y),
+          stroke: 2pt + green.lighten(25%),
+          mark: (end: ">", fill: green),
+        )
+        content((21.2, y), anchor: "west", box(
+          inset: (x: 12pt, y: 8pt),
+          radius: 8pt,
+          fill: green,
+          text(
+            size: 20pt,
+            fill: white,
+            weight: "bold",
+          )[✓ #body PROVED],
+        ))
+      }
+    }))
+    #v(18pt)
+    #align(center, text(size: 26pt)[Machine-checked #b(green)[from source runs to verdicts].])
+  ],
+  sources: [The claims are the talk's examples (slides 3 and 12) · #isathm("run_voblint_source_sound")],
+  notes: [
+    We started with Goblint as a box whose claims can turn out wrong. Here is
+    the same picture for Voblint: an analyzer with Goblint's architecture,
+    calling contexts, side effects and a verified solver, whose every verdict
+    is backed by one theorem, machine-checked from the runs of the source
+    program to the verdicts it reports. And it is not only a definition:
+    Isabelle exports it as code, which runs in the terminal and in the
+    browser. A PROVED verdict now rests on a proof, not on the tests the
+    analyzer has passed.
+  ],
+)
+
+// The closing page, in the style of the title page.
+#page(fill: night, margin: 0pt)[
+  #metadata((
+    id: 22,
+    title: [Thank you],
+    seconds: 5,
+    notes: [Thank you. Questions?],
+  )) <talk-slide>
+  #set text(fill: white)
+  #block(height: 400pt, clip: true, width: 100%, image("assets/banner.png", width: 100%))
+  #align(center)[
+    #v(24pt)
+    #text(size: 60pt, weight: "bold")[Thank you]
+    #v(-10pt)
+    #text(size: 36pt, fill: marker)[Questions?]
+    #v(14pt)
+    #text(size: 20pt, fill: grey)[
+      #link(site("index.html"))[project site] · #link(site("playground.html"))[playground] · #link(site("formalization.pdf"))[formalization]
+    ]
+  ]
+]
+
+// ================================================================ Backup
+// Shown only for questions; build.py keeps them out of the 20 minutes.
+
+#talk-slide(
+  101,
+  [Tests check #b(amber)[some] runs. An analysis covers #b(blue)[all] of them.],
+  0,
+  section: [Motivation],
+  [
+    #v(20pt)
+    #align(center, image(svg("runs"), width: 1080pt))
+  ],
+  notes: [
+    How can Goblint warn without running the program? A passing test suite
+    has seen finitely many runs (left). An abstract interpreter computes one
+    region containing every run, tried or not (right), and answers questions
+    such as "can this divisor be zero" for all of them at once. Developers act
+    on these answers without running the program, so the answers have to be
+    right.
+  ],
+)
+
+#talk-slide(
+  102,
+  [Machine-checked proofs are #b(blue)[everywhere now]],
+  0,
+  section: [Motivation],
+  [
+    #align(center, cetz.canvas(length: 1cm, {
+      import cetz.draw: *
+      let (first, last) = (proof-years.first().at(0), proof-years.last().at(0))
+      let step = 1.75
+      let x(year) = (year - first) * step
+      let dot = 0.34
+      let per-row = 4
+      // Milestones: leader lines first, so the dots and cards sit on top.
+      let milestones = (
+        (2009, 1.9, "south", [seL4 kernel], "Isabelle", green),
+        (2009, 3.0, "south", [CompCert], "Coq", green),
+        (2015, 5.0, "south-east", [Kepler conjecture], "HOL Light, Isabelle", blue),
+        (2022, 7.0, "south", [Liquid Tensor], "Lean", blue),
+        (2025, 9.4, "south-east", [Busy Beaver 5], "Coq", blue),
+        (2026, 10.5, "south-east", [AWS Nitro hypervisor], "Isabelle", green),
+        (2026, 11.6, "south-east", [Navier–Stokes blow-up], "Lean", red),
+        (2026, 12.7, "south-east", [Riemann Hypothesis], "Lean", red),
+      )
+      for (year, y, _, _, _, c) in milestones {
+        line((x(year) + dot, 0), (x(year) + dot, y), stroke: 1.2pt + c.lighten(30%))
+      }
+      // Cumulative theorems at each year's end, one dot per 5,000:
+      // Isabelle below, Lean on top.
+      let (isa, lean) = (0, 0)
+      for (year, i, l) in proof-years {
+        isa += i
+        lean += l
+        let ni = int(calc.round(isa / theorems-per-dot))
+        let nl = int(calc.round((isa + lean) / theorems-per-dot)) - ni
+        for k in range(ni + nl) {
+          let col = calc.rem(k, per-row)
+          let row = calc.floor(k / per-row)
+          circle(
+            (x(year) + col * dot - 0.1, 0.25 + row * dot),
+            radius: 0.135,
+            fill: if k < ni { blue.lighten(40%) } else { vb.called.lighten(35%) },
+            stroke: none,
+          )
+        }
+      }
+      line((-0.5, 0), (x(last) + 1.6, 0), stroke: 2pt + grey, mark: (end: ">", fill: grey))
+      for year in (2004, 2010, 2015, 2020, 2026) {
+        content((x(year) + dot, -0.2), anchor: "north", text(size: 16pt, fill: grey, str(year)))
+      }
+      for (year, y, anchor, name, tool, c) in milestones {
+        content((x(year) + dot, y), anchor: anchor, padding: 0.05, box(
+          inset: (x: 8pt, y: 5pt),
+          radius: 6pt,
+          fill: white,
+          stroke: 1.5pt + c,
+          text(size: 17pt)[#text(weight: "bold", name) #text(size: 13pt, fill: grey)[#tool]],
+        ))
+      }
+      let total(i) = proof-years.map(r => r.at(i)).sum()
+      let thousands(n) = str(calc.round(n / 1000)) + ",000"
+      content((-0.3, 13.4), anchor: "north-west", text(size: 18pt)[
+        machine-checked theorems, one dot per #thousands(theorems-per-dot):\
+        #text(fill: blue.lighten(40%))[●] Isabelle, Archive of Formal Proofs (#thousands(total(1)))\
+        #text(fill: vb.called.lighten(35%))[●] Lean, Mathlib (#thousands(total(2)))
+      ])
+    }))
+  ],
+  sources: [Theorem commands in the AFP (by entry year) and Mathlib (at each year's end), Nov 2026 · red: produced with AI systems],
+  notes: [
+    Fixing one bug does not rule out the next. Ruling out all of them needs a
+    proof that the answers hold for every run, and an analyzer is too complex
+    for a proof checked by reading it. Proof assistants do this at scale, and
+    they are no longer rare. Each dot is five thousand machine-checked
+    theorems: Isabelle's Archive of Formal Proofs below, Lean's Mathlib on top,
+    together about half a million, and growing every year. On top sit the landmarks: the seL4 kernel and the
+    CompCert compiler, the Kepler conjecture, and in 2026 AI-produced Lean
+    proofs of a Navier–Stokes blow-up result and of the Riemann Hypothesis.
+    Check the status of both the week of the talk.
+  ],
+)
+
+#talk-slide(
+  103,
+  [Voblint: Goblint's architecture, #b(green)[with a proof]],
+  0,
+  section: [Motivation],
+  [
+    #align(center, cetz.canvas(length: 1.1cm, {
+      import cetz.draw: *
+      let arrow(a, b) = line(a, b, stroke: 3pt + grey, mark: (end: ">", fill: grey))
+      // The program.
+      merge-path(fill: white, stroke: 2pt + ink, close: true, {
+        line((0, -2.2), (3.0, -2.2), (3.0, 1.4), (2.1, 2.3), (0, 2.3))
+      })
+      line((2.1, 2.3), (2.1, 1.4), (3.0, 1.4), stroke: 2pt + ink)
+      for (i, w) in ((0, 1.8), (1, 2.3), (2, 1.3), (3, 2.1), (4, 1.6)) {
+        line((0.4, 1.2 - i * 0.7), (0.4 + w, 1.2 - i * 0.7), stroke: 5pt + pale)
+      }
+      content((1.5, -2.6), anchor: "north", text(size: 18pt, weight: "bold")[program.vimp])
+
+      // Trusted stages outside the proof.
+      let outside(cx, title, sub) = {
+        rect((cx - 1.5, -1.2), (cx + 1.5, 1.2), radius: 0.25, fill: white, stroke: (
+          paint: amber,
+          thickness: 2pt,
+          dash: "dashed",
+        ))
+        content((cx, 0.25), text(size: 19pt, weight: "bold", title))
+        content((cx, -0.5), text(size: 13pt, fill: grey, sub))
+      }
+      arrow((3.3, 0), (4.3, 0))
+      outside(5.9, [parser], [text → AST])
+
+      // The proved core.
+      let (x0, x1, y0, y1) = (8.0, 19.6, -3.4, 3.6)
+      arrow((7.5, 0), (x0 - 0.1, 0))
+      rect((x0, y0), (x1, y1), radius: 0.4, fill: green.lighten(92%), stroke: 3pt + green)
+      content((x0 + 0.35, y1 - 0.25), anchor: "north-west", image(
+        "assets/isabelle.svg",
+        height: 1.0cm,
+      ))
+      content((x0 + 1.75, y1 - 0.75), anchor: "west", text(
+        size: 19pt,
+        fill: green,
+        weight: "bold",
+      )[proved in Isabelle/HOL])
+      let part(cx, cy, big, small) = {
+        rect(
+          (cx - 1.65, cy - 0.95),
+          (cx + 1.65, cy + 0.95),
+          radius: 0.2,
+          fill: white,
+          stroke: 1.5pt + green,
+        )
+        content((cx, cy + 0.22), text(size: 20pt, weight: "bold", big))
+        content((cx, cy - 0.48), text(size: 13pt, fill: grey, small))
+        circle((cx + 1.65, cy + 0.95), radius: 0.34, fill: green, stroke: 2pt + white)
+        content((cx + 1.65, cy + 0.95), text(size: 15pt, fill: white, weight: "bold")[✓])
+      }
+      let xs = (x0 + 2.0, (x0 + x1) / 2, x1 - 2.0)
+      part(xs.at(0), 0.9, [CFG], [compiled])
+      part(xs.at(1), 0.9, [domains], [sign … int])
+      part(xs.at(2), 0.9, [contexts], [3 policies])
+      let td = (xs.at(0) + xs.at(1)) / 2
+      part(td, -1.9, [TD solver], [prior work])
+      // The solver's proof is not this thesis's: it was verified before.
+      let gold = rgb("#E8A600")
+      let star(c, r) = {
+        let pts = range(10).map(i => {
+          let a = 90deg + i * 36deg
+          let k = if calc.rem(i, 2) == 0 { r } else { r * 0.42 }
+          (c.at(0) + k * calc.cos(a), c.at(1) + k * calc.sin(a))
+        })
+        line(..pts, close: true, fill: gold, stroke: 2pt + white)
+      }
+      star((td - 2.45, -1.9), 0.75)
+      content((td, y0 - 0.25), anchor: "north", text(
+        size: 15pt,
+        fill: gold.darken(25%),
+        weight: "bold",
+      )[★ verified before: Tilscher, Graß, Seidl, NFM 2026])
+      part((xs.at(1) + xs.at(2)) / 2, -1.9, [verdicts], [PROVED, …])
+
+      arrow((x1 + 0.1, 0), (x1 + 1.1, 0))
+      outside(x1 + 2.7, [renderer], [report, graph])
+
+      // Claims.
+      let claims = ([`y != x`: PROVED], [`a == 2`: PROVED])
+      for (i, body) in claims.enumerate() {
+        let y = 1.1 - i * 2.2
+        bezier(
+          (x1 + 4.3, 0),
+          (x1 + 5.6, y),
+          (x1 + 4.9, 0),
+          (x1 + 5.0, y),
+          stroke: 2pt + green.lighten(25%),
+          mark: (end: ">", fill: green),
+        )
+        content((x1 + 5.75, y), anchor: "west", box(
+          inset: (x: 10pt, y: 7pt),
+          radius: 8pt,
+          fill: green,
+          text(size: 18pt, fill: white, weight: "bold")[✓ #body],
+        ))
+      }
+    }))
+    #v(16pt)
+    #align(center, text(
+      size: 24pt,
+    )[Every part proves #b(green)[its own obligation], and one theorem covers the analyzer that runs.])
+  ],
+  sources: [#text(fill: amber)[dashed]: trusted, outside the proof · the thesis's trust-boundary figure],
+  notes: [
+    This thesis builds Voblint: an analyzer with Goblint's architecture whose
+    claims come with a proof. A VIMP program is parsed, then compiled to a
+    control-flow graph; abstract domains and calling contexts define the
+    equations, the top-down solver solves them, and the result becomes
+    verdicts. Every part inside the green box proves its own obligation in
+    Isabelle, and generic theorems combine them into one theorem about the
+    analyzer that actually runs: the code we execute is exported from the same
+    Isabelle definition. The parser and the renderer stay outside the proof;
+    they are tested, not proved. The solver was verified before, by Tilscher,
+    Graß and Seidl; the trace idea comes from Schwarz et al. I built the rest
+    definition by definition, and AI agents wrote many of the proofs.
+  ],
+)
+
+#talk-slide(
+  104,
+  [What the user sees: #b(blue)[four verdicts]],
+  0,
+  section: [Motivation],
+  [
+    #grid(
+      columns: (560pt, 1fr),
+      column-gutter: 40pt,
+      align: horizon,
+      image(pg("clamp.png"), width: 100%),
+      [
+        #set text(size: 23pt)
+        #let row(v, body) = block(below: 18pt, grid(
+          columns: (150pt, 1fr),
+          align: (left + horizon, left + horizon),
+          verdict-tag(v), body,
+        ))
+        #row("PROVED", [holds whenever a run reaches the check])
+        #row("REFUTED", [fails whenever a run reaches it; not a counterexample])
+        #row("DEAD", [no run reaches the check])
+        #row("UNKNOWN", [the analysis cannot decide])
+        #small[Plus a warning at every division whose divisor might be zero.]
+      ],
+    )
+  ],
+  sources: [Playground run of the regression test 48-clamp_every_answer (thesis fig:intro-answers)],
+  notes: [
+    From the user's side, Voblint answers each check with one of four
+    verdicts. PROVED and REFUTED say nothing about reachability; only DEAD
+    does. A REFUTED check is a real error only if some run reaches it, which
+    Voblint does not prove. This is the playground, which we will use live
+    later.
+  ],
+)
+
+#talk-slide(
+  105,
+  [What we prove: #b(blue)[each set lies inside the next]],
+  0,
+  section: [Proof],
+  [
+    #ring(
+      green,
+      [Verdicts],
+      $cal(V)_"res" (v)$,
+      [stores in which every definite verdict at $v$ holds],
+      ring(
+        blue,
+        [Report],
+        $cal(R)_"res" (v)$,
+        [stores the analysis's state at $v$ describes],
+        ring(
+          vb.cong,
+          [Collecting semantics],
+          $cal(C)(v) = union.big_c cal(A)(v, c)$,
+          [stores of activation traces at $v$, split by context],
+          ring(
+            vb.called,
+            [Graph runs],
+            [#raw("cstep")],
+            [stores runs of the compiled graph hold at $v$],
+            ring(
+              ink,
+              [Source runs],
+              [#raw("pstep")],
+              [stores that runs of the VIMP program reach at $v$],
+              none,
+            ),
+          ),
+        ),
+      ),
+    )
+  ],
+  sources: [After the thesis figure "Soundness at a program point as nested sets" · #isathm("run_voblint_source_sound")],
+  notes: [
+    Here is what the theorem says, at one program point v. Innermost are the
+    stores that real runs of the VIMP program reach there. They are also
+    stores of runs of the compiled graph. Those are collected, and the
+    collection splits by calling context. The analysis's state at v describes
+    all of them, and the verdicts at v hold in all of those stores. Each set
+    lies inside the next. A step may add stores no run reaches, which costs
+    precision, but it never loses one. The next slides go through the steps
+    from the inside out, on a small example.
+  ],
+)
+
+#talk-slide(
+  106,
+  [Compile: every source run is #b(blue)[a graph run]],
+  0,
+  section: [Proof],
+  step-slide(
+    box(width: 330pt, vimp(
+      read("/shared/generated/playground/contexts.vimp").trim(),
+      size: 18pt,
+      claim: "bump-entry-snapshot",
+    )),
+    [compile],
+    [every source run (#raw("pstep")) is matched by a graph run (#raw("cstep")): $s in cal(C)(v)$],
+    bump-graph((("", c-five),)),
+  ),
+  sources: [#isathm("source_reaches_node_collect") · thesis ch. 3],
+  notes: [
+    Our running example: bump adds one to its argument, and main calls it
+    with 5 and 4. The compiler turns the program into a control-flow graph,
+    one node per program point, with call and return edges. The first theorem
+    matches every run of the source semantics with a run of the graph. So
+    every store a source run reaches at a point is collected at the node for
+    that point.
+  ],
+)
+
+#talk-slide(
+  107,
+  [The usual collecting semantics #b(red)[forgets the caller]],
+  0,
   section: [Proof],
   steps: 2,
   step => [
@@ -1240,9 +2279,9 @@
 )
 
 #talk-slide(
-  17,
+  108,
   [Activation traces: #b(blue)[runs, as terms]],
-  45,
+  0,
   section: [Proof],
   [
     #align(center, text(size: 28pt)[
@@ -1326,189 +2365,9 @@
 )
 
 #talk-slide(
-  18,
-  [Grouped by activation: #b(blue)[each call remembers its caller]],
-  35,
-  section: [Proof],
-  [
-    #let marker-chip(a, name) = box(
-      inset: (x: 6pt, y: 4pt),
-      radius: 5pt,
-      stroke: (paint: act-colours.at(a), thickness: 1.2pt, dash: "dashed"),
-      text(size: 16pt, fill: act-colours.at(a), weight: "bold")[↪ #name],
-    )
-    #let act-box(a, name, tag, body, ..inner) = block(
-      width: 100%,
-      inset: 10pt,
-      radius: 10pt,
-      stroke: 2pt + act-colours.at(a),
-      fill: act-colours.at(a).lighten(95%),
-      below: 8pt,
-    )[
-      #text(size: 19pt, weight: "bold", fill: act-colours.at(a), name) #h(8pt) #text(
-        size: 17pt,
-        fill: act-colours.at(a),
-        tag,
-      )
-      #h(10pt) #body
-      #inner.pos().map(x => pad(left: 28pt, x)).join()
-    ]
-    #act-box(
-      0,
-      [main],
-      [],
-      [#steps(1, 2) #marker-chip(1, [bump(5)]) #steps(6) #marker-chip(2, [bump(4)]) #steps(10, 11)],
-      act-box(1, [bump(5)], [context $n = [5,5]$], steps(3, 4, 5)),
-      act-box(2, [bump(4)], [context $n = [4,4]$], steps(7, 8, 9)),
-    )
-    #v(14pt)
-    #align(center, text(size: 24pt)[
-      #text(fill: c-five)[$cal(A)("exit_bump", [5,5]) = {arrow.hook.l 6}$] #h(30pt)
-      #text(fill: c-four)[$cal(A)("exit_bump", [4,4]) = {arrow.hook.l 5}$]
-    ])
-  ],
-  sources: [#isaconst("caller_of") · #isaconst("activation_collect") · #isathm("node_collect_eq_Union_activation_of_has_context") · after the thesis figure of a run grouped by activation],
-  notes: [
-    A way to think about the terms: they group each activation's steps in
-    one box, nested inside the activation that called it. Every call knows
-    its caller, and every trace carries its context, here the value of n on
-    entry. So the stores at exit_bump now split by context: the copy for
-    n = 5 has to cover the return 6, the copy for n = 4 the return 5. Since
-    every trace carries a context, their union is the classical collecting
-    semantics.
-  ],
-)
-
-#talk-slide(
-  19,
-  [Cover: #b(green)[five simple rules]],
-  65,
-  section: [Proof],
-  [
-    #grid(
-      columns: (1fr, 380pt),
-      column-gutter: 30pt,
-      align: horizon,
-      [
-        #set text(size: 22pt)
-        A #b(blue)[cover] claims a set of stores for every (node, context).
-        #v(10pt)
-        #let rule(name, body) = block(below: 10pt, grid(
-          columns: (120pt, 1fr),
-          align: (left + horizon, left + horizon),
-          ob(name), body,
-        ))
-        #rule([Init], [the start stores are covered])
-        #rule([Intra], [a step inside a procedure stays covered])
-        #rule([Call], [entering a callee stays covered])
-        #rule([Return], [returning to the caller stays covered])
-        #rule([Total], [every call gets a context])
-        #v(10pt)
-        #block(inset: 14pt, radius: 10pt, fill: marker.lighten(40%))[
-          *Any* cover that keeps the five rules contains every trace:
-          $cal(A)(v, c) subset.eq "cover"(v, c)$, #h(2pt) however it was computed.
-        ]
-        #v(8pt)
-        #text(
-          size: 21pt,
-        )[The analyses are #b(blue)[built to keep them]: $"cover"(v, c) = gamma(sigma(v, c))$.]
-      ],
-      cetz.canvas(length: 1cm, {
-        import cetz.draw: *
-        let box-at(pos, label, c) = {
-          rect(
-            (pos.at(0) - 2.0, pos.at(1) - 0.55),
-            (pos.at(0) + 2.0, pos.at(1) + 0.55),
-            radius: 0.2,
-            fill: white,
-            stroke: 2pt + c,
-          )
-          content(pos, text(size: 16pt, label))
-        }
-        box-at((0, 0), [start], ink)
-        box-at((0, -3.2), [call site], ink)
-        box-at((5.6, -3.2), [callee entry], c-five)
-        box-at((5.6, -6.4), [callee exit], c-five)
-        box-at((0, -6.4), [after the call], ink)
-        let arr(a, b, label, anchor, c) = {
-          line(a, b, stroke: 2pt + c, mark: (end: ">", fill: c))
-          content((a, 50%, b), anchor: anchor, padding: 0.2, text(size: 15pt, label))
-        }
-        arr((0, 1.6), (0, 0.6), ob([Init]), "west", ink)
-        arr((0, -0.6), (0, -2.6), ob([Intra]), "west", ink)
-        arr((2.05, -3.2), (3.55, -3.2), [#ob([Call])\ #ob([Total])], "south", c-five)
-        arr((5.6, -3.8), (5.6, -5.8), ob([Intra]), "west", c-five)
-        arr((3.55, -6.4), (2.05, -6.4), ob([Return]), "north", c-five)
-        line((0, -3.8), (0, -5.8), stroke: (paint: grey, thickness: 1.5pt, dash: "dashed"))
-      }),
-    )
-  ],
-  sources: [#isalocale("activation_coverage") · #isathm("activation_collect_sound") · Return shown simplified],
-  notes: [
-    How do we connect the two sides without following every trace? Think of
-    a cover: a claimed set of stores for each node and context. If the cover
-    keeps five simple rules, it contains every trace. The start stores are
-    in it. A step inside a procedure stays in it. Entering a callee and
-    returning to the caller stay in it. And every call gets some context.
-    The theorem holds for any cover that keeps the rules, however it was
-    computed. That is what makes the proof modular: each analysis is built
-    so that the concretization of its solution keeps the rules, and inherits
-    the inclusion. Without the last rule, totality, the theorem fails; the
-    thesis has a machine-checked counterexample.
-  ],
-)
-
-#talk-slide(
-  20,
-  [The end-to-end theorem],
-  50,
-  section: [Proof],
-  [
-    #v(30pt)
-    #set text(size: 26pt)
-    #align(center)[
-      $
-        underbrace(("main", s_0, []) ->_p^* (r, s, F), "a finite source run")
-        quad ==> quad
-        underbrace(exists v. med (r, s, F) ⊳ v, "observed at a node")
-      $
-      #v(10pt)
-      $
-        and quad forall v. med (r, s, F) ⊳ v ==>
-        underbrace(s in cal(C)(v), "collected")
-        and underbrace(s in cal(R)_"res" (v), "described by the report")
-        and underbrace(s in cal(V)_"res" (v), "satisfies the verdicts")
-      $
-    ]
-    #v(20pt)
-    #align(center, text(
-      size: 22pt,
-    )[whenever #raw("run_voblint") returns a report #raw("res"), for every start store with globals 0])
-  ],
-  sources: [#isathm("run_voblint_source_sound"); the four links: #isathm("source_reaches_node_collect"), #isathm("node_collect_eq_Union_activation_of_has_context"), #isathm("run_voblint_covers"), #isathm("analysis_report_verdicts_sound")],
-  notes: [
-    Chaining the links gives the end-to-end theorem about run_voblint, the
-    function the command line and the browser call. Take any finite run of
-    the source program from a start store. Then the run is observed at some
-    node, and at every node it is observed at, its store is collected, is
-    described by the report, and satisfies every definite verdict. The run
-    may be a prefix of a non-terminating one. If the solver does not finish
-    there is no report and nothing is claimed: partial correctness.
-  ],
-)
-
-#let formal-link(body) = box(
-  inset: (x: 12pt, y: 7pt),
-  radius: 8pt,
-  fill: white,
-  stroke: 1.5pt + green,
-  text(size: 20pt, body),
-)
-
-#talk-slide(
-  21,
+  109,
   [Now: #b(green)[the formalization] (interactive)],
-  80,
+  0,
 
   section: [Proof],
   [
@@ -1551,11 +2410,10 @@
   ],
 )
 
-
 #talk-slide(
-  22,
+  110,
   [What runs, and #b(blue)[what holds it up]],
-  30,
+  0,
   section: [Proof],
   [
     #align(center, cetz.canvas(length: 1cm, {
@@ -1638,46 +2496,10 @@
   ],
 )
 
-// ================================================================== Demo
-
-#let domain-card(name, fig, line) = box(
-  width: 186pt,
-  height: 215pt,
-  radius: 12pt,
-  fill: white,
-  stroke: 1.5pt + pale,
-  inset: 12pt,
-)[
-  #align(center, box(height: 100pt, align(horizon, fig)))
-  #v(4pt)
-  #text(size: 22pt, weight: "bold", name)\
-  #text(size: 16pt, fill: rgb("#444"), line)
-]
-#let lattice(top, mid, bot) = cetz.canvas(length: 0.68cm, {
-  import cetz.draw: *
-  // Each element is a pill sized to its label, so longer names fit.
-  let dot(pos, label) = content(pos, box(
-    inset: (x: 4pt, y: 3pt),
-    radius: 8pt,
-    fill: white,
-    stroke: 1.5pt + ink,
-    text(size: 11pt, label),
-  ))
-  let w = (mid.len() - 1) * 1.9
-  for (i, m) in mid.enumerate() {
-    let x = i * 1.9 - w / 2
-    line((0, 2.2), (x, 0), stroke: 1pt + grey)
-    line((x, 0), (0, -2.2), stroke: 1pt + grey)
-  }
-  dot((0, 2.2), top)
-  for (i, m) in mid.enumerate() { dot((i * 1.9 - w / 2, 0), m) }
-  dot((0, -2.2), bot)
-})
-
 #talk-slide(
-  23,
+  111,
   [What Voblint #b(blue)[supports]],
-  35,
+  0,
   section: [Demo],
   [
     #grid(
@@ -1773,80 +2595,10 @@
   ],
 )
 
-#let try-row(what, links) = block(below: 14pt, grid(
-  columns: (420pt, 1fr),
-  column-gutter: 20pt,
-  align: (left + horizon, left + horizon),
-  text(size: 24pt, weight: "bold", what),
-  links
-    .map(((label, url)) => link(url, box(
-      inset: (x: 12pt, y: 7pt),
-      radius: 8pt,
-      fill: white,
-      stroke: 1.5pt + blue,
-      text(size: 20pt, fill: blue)[#label ↗],
-    )))
-    .join(h(10pt)),
-))
-
 #talk-slide(
-  24,
-  [Now: #b(blue)[the playground] (interactive)],
-  110,
-  section: [Demo],
-  [
-    #v(10pt)
-    #try-row([Calling contexts], (
-      ([none], claim-playground-link("ctx-demo-none")),
-      ([call string 1], claim-playground-link("ctx-demo-k1")),
-      ([call string 2], claim-playground-link("ctx-demo-k2")),
-      ([entry state], claim-playground-link("ctx-demo-entry")),
-    ))
-    #try-row([Mixed flow sensitivity: globals], (
-      ([flow-sensitive], claim-playground-link("mixed-flow-sign")),
-      ([flow-insensitive], claim-playground-link("mixed-flow-sign-shared", graph: "analysis")),
-    ))
-    #try-row([The remainder bug], (
-      ([congruence], claim-playground-link("goblint-1161-congruence")),
-      ([Int], claim-playground-link("goblint-1161-int")),
-    ))
-    #try-row([All four verdicts], (([clamp], claim-playground-link("intro-answers")),))
-    #try-row([Watch the solver], (
-      (
-        [replay bump],
-        playground-link(read(pg("contexts.vimp")), ctx: "entry-state", trace: "verbose"),
-      ),
-    ))
-    #v(16pt)
-    #small[Runs code generated by Isabelle from #raw("run_voblint"), compiled to WebAssembly. Each link opens the program with its settings.]
-  ],
-  notes: [
-    Live demo, about two minutes; click the links. 1. Contexts: the scale/wrap
-    program under none, call string 1, call string 2, entry state; watch the
-    graph grow a box per context and a == 2 flip to PROVED. 2. Mixed flow
-    sensitivity: the same program with globals carried in each point's state,
-    then on one shared, flow-insensitive unknown per global; 0 < y is proved
-    only in the first. This is the D/G split Goblint uses for threads. 3. The
-    remainder bug: congruence says UNKNOWN, Int refutes the wrong check. 4.
-    Clamp shows all four verdicts. 5. Turn on the trace and step through the
-    solve.
-  ],
-)
-
-// ============================================================ Conclusion
-
-#let alignment = json("/shared/generated/goblint-alignment.json").rows
-#let count(status) = alignment.filter(r => r.status == status).len()
-
-// Analyzer size in lines of OCaml: Goblint's src/ without vendored code at
-// goblint/analyzer 17d08e4, measured for this talk; Voblint's analyzer is the
-// code generated from Isabelle. Circle areas follow the line counts.
-#let goblint-ocaml-lines = 82187
-
-#talk-slide(
-  25,
+  112,
   [What this means #b(blue)[for Goblint]],
-  40,
+  0,
   section: [Conclusion],
   [
     #let voblint-lines = int(stat("generated_ocaml").replace(",", ""))
@@ -1930,149 +2682,3 @@
     source.
   ],
 )
-
-#talk-slide(
-  26,
-  [Next: grow VIMP #b(blue)[towards C]],
-  40,
-  section: [Conclusion],
-  [
-    #align(center, cetz.canvas(length: 1cm, {
-      import cetz.draw: *
-      // Rings of C around VIMP: what each step costs the proof.
-      let ring(r, c, label, y) = {
-        circle((0, 0), radius: (r * 2.1, r), fill: c.lighten(90%), stroke: 2pt + c)
-        content((0, r - 0.35), anchor: "north", text(
-          size: 17pt,
-          weight: "bold",
-          fill: c.darken(15%),
-          label,
-        ))
-      }
-      ring(5.4, red, [new trace semantics], 0)
-      ring(3.7, amber, [new step functions], 0)
-      ring(2.2, green, [VIMP today], 0)
-      content((0, -0.2), text(size: 15pt)[integers · globals · procedures · checks])
-      let feature(pos, body, c) = content(pos, box(
-        inset: (x: 10pt, y: 6pt),
-        radius: 12pt,
-        fill: white,
-        stroke: 2pt + c,
-        text(size: 17pt, body),
-      ))
-      feature((-5.4, -1.6), [machine integers, then bitfields], amber)
-      feature((5.4, -1.6), [heap], amber)
-      feature((-6.4, -3.9), [pointers into frames], red)
-      feature((6.4, -3.9), [threads], red)
-    }))
-    #v(12pt)
-    #align(center, box(
-      inset: 12pt,
-      radius: 10pt,
-      stroke: 2pt + green,
-      fill: green.lighten(90%),
-      text(size: 20pt)[
-        #b(green)[More analyses, same proof:] #h(6pt) relational domains · path-sensitive analyses
-      ],
-    ))
-  ],
-  sources: [Thesis §15.3 · Voblint PR 357 (machine integers) · Goblint PR 1623 (bitfield domain)],
-  notes: [
-    Where it goes from here. Some extensions fit the current proof, because
-    each soundness proof stays within its own obligations: more analyses,
-    such as relational domains or path-sensitive analyses. Others need new
-    step functions in the semantics: machine integers, developed separately
-    in pull request 357, after which Goblint's bitfield domain is a natural
-    next analysis, and a heap. Pointers into a caller's frame and threads
-    break the separation the trace semantics relies on, so they require a
-    new trace semantics.
-  ],
-)
-
-#talk-slide(
-  27,
-  [Conclusion: claims #b(green)[with a proof]],
-  25,
-  section: [Conclusion],
-  [
-    // The picture of the Goblint slide, answered: the same shape, with every
-    // claim backed by the end-to-end theorem.
-    #align(center, cetz.canvas(length: 1.22cm, {
-      import cetz.draw: *
-      merge-path(fill: white, stroke: 2pt + ink, close: true, {
-        line((0, -2.6), (3.6, -2.6), (3.6, 1.8), (2.6, 2.8), (0, 2.8))
-      })
-      line((2.6, 2.8), (2.6, 1.8), (3.6, 1.8), stroke: 2pt + ink)
-      for (i, w) in ((0, 2.2), (1, 2.8), (2, 1.6), (3, 2.6), (4, 2.0), (5, 2.4)) {
-        line((0.45, 1.6 - i * 0.7), (0.45 + w, 1.6 - i * 0.7), stroke: 5pt + pale)
-      }
-      content((1.8, -3.0), anchor: "north", text(size: 20pt, weight: "bold")[program.vimp])
-      line((4.0, 0.1), (5.4, 0.1), stroke: 3pt + grey, mark: (end: ">", fill: grey))
-      let (x0, x1, y0, y1) = (5.7, 18.3, -3.6, 3.8)
-      rect((x0, y0), (x1, y1), radius: 0.4, fill: green.lighten(90%), stroke: 3pt + green)
-      content(((x0 + x1) / 2, 0.9), image("assets/isabelle.svg", height: 2.6cm))
-      content(((x0 + x1) / 2, -1.6), text(size: 28pt, weight: "bold")[Voblint])
-      content(((x0 + x1) / 2, -2.5), text(
-        size: 17pt,
-        fill: grey,
-      )[proved in Isabelle · runs in a terminal and the browser])
-      let claims = ([`y != x`], [`a == 6`], [`b == 5`])
-      for (i, body) in claims.enumerate() {
-        let y = 2.2 - i * 2.2
-        bezier(
-          (x1 + 0.3, 0.1),
-          (21.0, y),
-          (x1 + 1.4, 0.1),
-          (19.8, y),
-          stroke: 2pt + green.lighten(25%),
-          mark: (end: ">", fill: green),
-        )
-        content((21.2, y), anchor: "west", box(
-          inset: (x: 12pt, y: 8pt),
-          radius: 8pt,
-          fill: green,
-          text(
-            size: 20pt,
-            fill: white,
-            weight: "bold",
-          )[✓ #body PROVED],
-        ))
-      }
-    }))
-    #v(18pt)
-    #align(center, text(size: 26pt)[Machine-checked #b(green)[from source runs to verdicts].])
-  ],
-  sources: [The claims are the talk's examples (slides 4 and 13) · #isathm("run_voblint_source_sound")],
-  notes: [
-    We started with Goblint as a box whose claims can turn out wrong. Here is
-    the same picture for Voblint: an analyzer with Goblint's architecture,
-    calling contexts, side effects and a verified solver, whose every verdict
-    is backed by one theorem, machine-checked from the runs of the source
-    program to the verdicts it reports. And it is not only a definition:
-    Isabelle exports it as code, which runs in the terminal and in the
-    browser. A PROVED verdict now rests on a proof, not on the tests the
-    analyzer has passed.
-  ],
-)
-
-// The closing page, in the style of the title page.
-#page(fill: night, margin: 0pt)[
-  #metadata((
-    id: 28,
-    title: [Thank you],
-    seconds: 5,
-    notes: [Thank you. Questions?],
-  )) <talk-slide>
-  #set text(fill: white)
-  #block(height: 400pt, clip: true, width: 100%, image("assets/banner.png", width: 100%))
-  #align(center)[
-    #v(24pt)
-    #text(size: 60pt, weight: "bold")[Thank you]
-    #v(-10pt)
-    #text(size: 36pt, fill: marker)[Questions?]
-    #v(14pt)
-    #text(size: 20pt, fill: grey)[
-      #link(site("index.html"))[project site] · #link(site("playground.html"))[playground] · #link(site("formalization.pdf"))[formalization]
-    ]
-  ]
-]

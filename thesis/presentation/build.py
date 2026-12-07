@@ -6,6 +6,7 @@ box must not reach the published deck.
 
 import json
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -37,6 +38,17 @@ def typst(*args):
     return result.stdout
 
 
+def generated_ocaml(name):
+    # One function of the exported analyzer, reindented: the code generator
+    # aligns match arms under the first one, far to the right.
+    source = (ROOT / "codegen/generated/ml/Voblint_Generated.ml").read_text()
+    match = re.search(rf"^let rec {name} .*?;;$", source, re.S | re.M)
+    if not match:
+        sys.exit(f"build.py: no `let rec {name}` in the generated OCaml")
+    first, *rest = match.group(0).splitlines()
+    return "\n".join([first, *("  " + line.strip() for line in rest)])
+
+
 def plain(value):
     if isinstance(value, str):
         return value
@@ -59,9 +71,12 @@ def plain(value):
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     source = "thesis/presentation/slides.typ"
-    typst("compile", source, str(OUT / "voblint-slides.pdf"))
+    inputs = ["--input", f"plus-parity-ocaml={generated_ocaml('plus_parity')}"]
+    typst("compile", source, str(OUT / "voblint-slides.pdf"), *inputs)
     slides = json.loads(
-        typst("eval", "--in", source, "query(<talk-slide>).map(it => it.value)")
+        typst(
+            "eval", "--in", source, *inputs, "query(<talk-slide>).map(it => it.value)"
+        )
     )
     main_talk = [s for s in slides if s["id"] < 100]
     if [s["id"] for s in main_talk] != list(range(1, len(main_talk) + 1)):
