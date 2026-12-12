@@ -57,7 +57,6 @@
 // Coloured, bold key word inside a claim.
 #let b(c, body) = text(fill: c, weight: "bold", body)
 #let small(body) = text(size: 18pt, fill: grey, body)
-#let cite(body) = text(size: 16pt, fill: grey, body)
 
 #let brand-bar(section) = place(top + left, dx: -margin.x, dy: -margin.y, block(
   width: width,
@@ -74,6 +73,11 @@
   )),
 ))
 
+// The number of main-talk slides, for the "n / total" page label.
+#let main-slides() = context calc.max(
+  ..query(<talk-slide>).map(m => m.value.id).filter(i => i < 100),
+)
+
 // One logical slide: its timing and notes feed build.py; `steps` repeats the
 // page for a build, passing the step number (1-based) to `body`.
 #let talk-slide(
@@ -83,6 +87,7 @@
   body,
   section: none,
   notes: [],
+  // Where the slide's claims come from; recorded here, not printed.
   sources: none,
   steps: 1,
 ) = {
@@ -105,8 +110,9 @@
       #v(1fr)
       #if type(body) == function { body(step) } else { body }
       #v(1fr)
-      #if sources != none { place(bottom + left, cite(sources)) }
-      #place(bottom + right, small(if id < 100 { str(id) } else { "B" + str(id - 100) }))
+      #place(bottom + right, small(if id < 100 { [#id / #main-slides()] } else {
+        "B" + str(id - 100)
+      }))
     ]
   }
 }
