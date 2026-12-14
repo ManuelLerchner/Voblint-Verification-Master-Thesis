@@ -815,30 +815,15 @@
   )
 }
 
-// A call inside an activation's path, and one activation's box.
+// A call inside an activation's path.
 #let call-tag(a, name) = box(
   inset: (x: 6pt, y: 4pt),
   radius: 5pt,
   stroke: (paint: act-colours.at(a), thickness: 1.2pt, dash: "dashed"),
   text(size: 17pt, fill: act-colours.at(a), weight: "bold")[↪ #name],
 )
-#let act-block(a, name, tag, body, ..inner) = block(
-  width: 100%,
-  inset: 10pt,
-  radius: 10pt,
-  stroke: 2pt + act-colours.at(a),
-  fill: act-colours.at(a).lighten(95%),
-  below: 8pt,
-)[
-  #text(size: 20pt, weight: "bold", fill: act-colours.at(a), name) #h(8pt) #text(
-    size: 18pt,
-    fill: act-colours.at(a),
-    tag,
-  )
-  #h(10pt) #body
-  #inner.pos().map(x => pad(left: 28pt, x)).join()
-]
 #let ctor-tag(body) = text(size: 17pt, fill: c-sem, weight: "bold", body)
+
 // The bump-run steps with the given numbers, without their numbers.
 #let plain-steps(..ks) = (
   bump-run
@@ -1022,11 +1007,8 @@
   [Activation traces: #b(blue)[a run as a tree of calls]],
   150,
   section: [Proof],
-  steps: 12,
-  click => {
-    // The last click regroups the finished run as nested activations.
-    let grouped = click == 12
-    let step = calc.min(click, 11)
+  steps: 11,
+  step => {
     // The current step of bump-run, on the graph and in the trace.
     let (a, k, node, store) = bump-run.find(r => r.at(1) == step)
     let key = (if a == 0 { "main/" } else { "/" }) + node
@@ -1122,23 +1104,7 @@
           )[#text(fill: c-sem, weight: "bold", str(step)) #h(3pt) #sem("cstep") #h(3pt) (#raw(node), #store, [#gstack])],
         ))
       },
-      if grouped {
-        let chips(..ks) = ks
-          .pos()
-          .map(k => {
-            let (a, _, n, st) = bump-run.find(r => r.at(1) == k)
-            tup-plain(a, n, st, size: 16pt)
-          })
-          .join(h(4pt))
-        act-block(
-          0,
-          [main],
-          [],
-          [#chips(1, 2) #call-tag(1, [bump(5)]) #chips(6) #call-tag(2, [bump(4)]) #chips(10, 11)],
-          act-block(1, [bump(5)], [context $n = 5$], chips(3, 4, 5)),
-          act-block(2, [bump(4)], [context $n = 4$], chips(7, 8, 9)),
-        )
-      } else { align(center, tree) },
+      align(center, tree),
     )
   },
   sources: [#isatype("activation_trace") · after the local traces of Schwarz et al., SAS 2021 · the project site's run explorer],
@@ -1152,9 +1118,8 @@
     call. The second call and its return repeat this with t3 and t4. Compare
     steps 5 and 9: both at exit_bump, and the stack only says where to
     continue. In the term, they sit under different calls with different
-    contexts. The last click regroups the finished run by activation: each
-    call is one box with its context, nested in its caller. The analyzer
-    never builds a trace; they exist only in the proof.
+    contexts. The analyzer never builds a trace; traces exist only in the
+    proof.
   ],
 )
 
@@ -1177,7 +1142,7 @@
       scale(85%, reflow: true, bump-graph((("n = 5", c-five), ("n = 4", c-four)))),
 
       caption[$cal(C)(v)$: the stores of all traces at $v$],
-      caption[$cal(A)(v, c)$: only the traces with context $c$],
+      caption[$cal(A)(v, c)$: all stores that can arise at $v$ in context $c$ \ (possibly infinitely many)],
     )
     v(1fr)
     align(center, block(inset: 14pt, radius: 10pt, fill: marker.lighten(40%), text(size: 26pt)[
@@ -1203,6 +1168,64 @@
 
 #talk-slide(
   11,
+  [Abstract domains: #b(blue)[coarse descriptions of values]],
+  50,
+  section: [Proof],
+  {
+    set text(size: 22pt)
+    v(1fr)
+    grid(
+      columns: (auto, 1fr),
+      column-gutter: 40pt,
+      align: horizon,
+      box(width: 400pt, vimp(
+        "x = __voblint_nondet_int();\nif (x < 0) {\n  x = 0 - x;\n}\n__voblint_check(x >= 0);",
+        size: 20pt,
+      )),
+      cetz.canvas(length: 1cm, {
+        import cetz.draw: *
+        let row(y, label) = {
+          content((-0.4, y), text(size: 19pt, label), anchor: "east")
+          line((0, y), (11, y), stroke: 0.8pt + pale)
+        }
+        row(0, [values of #raw("x")])
+        for m in range(8) { circle((0.6 + m * 1.2, 0), radius: 0.18, fill: amber, stroke: none) }
+        content((10.4, 0), text(size: 20pt, fill: amber)[…])
+        content((5.5, 0.75), text(size: 18pt, fill: grey)[${0, 1, 2, …}$: infinitely many])
+        row(-2, [interval])
+        line((0.6, -2), (11, -2), stroke: 7pt + blue.lighten(40%), mark: (
+          end: ">",
+          fill: blue.lighten(40%),
+        ))
+        content((5.5, -1.25), text(size: 18pt, fill: grey)[$[0, +infinity]$: two numbers])
+      }),
+    )
+    v(1fr)
+    set list(spacing: 18pt)
+    list(
+      [The interval $[0, +infinity]$ proves #raw("x >= 0") for every run: #verdict-tag("PROVED")],
+      [An abstract value $d$ stands for the set $gamma(d)$: #b(amber)[maybe more] values than the
+        runs reach, #b(green)[never fewer]],
+      [Other domains keep other facts: #b(blue)[sign] ($x >= 0$), #b(blue)[parity],
+        #b(blue)[congruence]],
+    )
+    v(1fr)
+  },
+  notes: [
+    The input can be any integer, so x takes infinitely many values at the
+    check. We cannot compute with that set. Abstract interpretation keeps a
+    coarse description instead, here the minimum and maximum: the interval
+    from 0 to plus infinity. That is enough to prove the check for every
+    run. An abstract value d stands for a set, gamma of d. It may contain
+    values no run reaches, which costs precision, but never misses one.
+    Other domains keep other facts, like the sign. If asked about lost
+    precision: for y = x times x the interval of y is top, so y >= 0 stays
+    unknown, because the analysis does not know both factors are the same x.
+  ],
+)
+
+#talk-slide(
+  12,
   [Connection to #b(green)[abstract interpretation]],
   60,
   section: [Proof],
@@ -1220,7 +1243,8 @@
           [#text(weight: "bold", head) \ #text(size: 20pt, fill: rgb("#444"), body)],
         )
         let down = align(center, text(size: 26pt, fill: grey)[↓])
-        stage(1, [Equations], [one unknown $sigma(v, c)$ per node, one inequality per edge])
+        stage(1, [Equations], [one abstract state $sigma(v, c)$ per node, e.g. an interval per
+          variable, and one inequality per edge])
         down
         stage(2, [Obligations], [each equation covers its concrete step: #ob[Init], #ob[Intra],
           #ob[Call], #ob[Return], #ob[Total]])
@@ -1255,338 +1279,65 @@
 )
 
 #talk-slide(
-  12,
-  [#b(blue)[Interval equations] for #raw("bump")],
-  45,
-  section: [Proof],
-  {
-    // Right-hand sides follow the graph's edges.
-    let five = $[5, 5]$
-    let four = $[4, 4]$
-    let at(node, c) = if c == none { $sigma(#raw(node))$ } else { $sigma(#raw(node), #c)$ }
-    let row(c, lhs, rhs) = (text(fill: c, lhs), $supset.eq.sq$, text(fill: c, rhs))
-    let enter = $"enter"^sharp$
-    let combine = $"combine"^sharp$
-    grid(
-      columns: (auto, 1fr),
-      column-gutter: 16pt,
-      align: (left + horizon, right + horizon),
-      scale(90%, reflow: true, bump-graph((("n = 5", c-five), ("n = 4", c-four)))),
-      {
-        set text(size: 22pt)
-        table(
-          columns: 3,
-          stroke: none,
-          inset: (x: 6pt, y: 5pt),
-          align: (right, center, left),
-          ..row(c-main, at("entry_main", none), $top$),
-          ..row(c-main, at("pp2", none), at("entry_main", none)),
-          ..row(
-            c-five,
-            at("entry_bump", five),
-            $enter(#at("pp2", none), 5)$,
-          ),
-          ..row(c-five, at("pp0", five), at("entry_bump", five)),
-          ..row(
-            c-five,
-            at("exit_bump", five),
-            $[| "ret" := n + 1 |]^sharp #at("pp0", five)$,
-          ),
-          ..row(
-            c-main,
-            at("pp3", none),
-            $combine(#at("pp2", none), #at("exit_bump", five))$,
-          ),
-          ..row(
-            c-four,
-            at("entry_bump", four),
-            $enter(#at("pp3", none), 4)$,
-          ),
-          ..row(c-four, at("pp0", four), at("entry_bump", four)),
-          ..row(
-            c-four,
-            at("exit_bump", four),
-            $[| "ret" := n + 1 |]^sharp #at("pp0", four)$,
-          ),
-          ..row(
-            c-main,
-            at("pp4", none),
-            $combine(#at("pp3", none), #at("exit_bump", four))$,
-          ),
-        )
-      },
-    )
-  },
-  sources: [Interval analysis, entry-state contexts · $"ret"$ is the callee's result slot · main's context omitted],
-  notes: [
-    Here is what the equations look like for our example, with intervals.
-    One unknown per node of the split graph, one inequality per edge. The
-    call bump(5) enters the copy with context [5, 5], and the return combines
-    the caller's state at pp2 with the callee's result. The solver then
-    computes a solution: n = [5, 5] in the first copy, a = [6, 6] at pp3.
-    The obligations from the previous slide are
-    about these right-hand sides: each one must cover its concrete step.
-  ],
-)
-
-#let domain-card(name, fig, line) = box(
-  width: 186pt,
-  height: 215pt,
-  radius: 12pt,
-  fill: white,
-  stroke: 1.5pt + pale,
-  inset: 12pt,
-)[
-  #align(center, box(height: 100pt, align(horizon, fig)))
-  #v(4pt)
-  #text(size: 22pt, weight: "bold", name)\
-  #text(size: 16pt, fill: rgb("#444"), line)
-]
-#let lattice(top, mid, bot) = cetz.canvas(length: 0.68cm, {
-  import cetz.draw: *
-  // Each element is a pill sized to its label, so longer names fit.
-  let dot(pos, label) = content(pos, box(
-    inset: (x: 4pt, y: 3pt),
-    radius: 8pt,
-    fill: white,
-    stroke: 1.5pt + ink,
-    text(size: 11pt, label),
-  ))
-  let w = (mid.len() - 1) * 1.9
-  for (i, m) in mid.enumerate() {
-    let x = i * 1.9 - w / 2
-    line((0, 2.2), (x, 0), stroke: 1pt + grey)
-    line((x, 0), (0, -2.2), stroke: 1pt + grey)
-  }
-  dot((0, 2.2), top)
-  for (i, m) in mid.enumerate() { dot((i * 1.9 - w / 2, 0), m) }
-  dot((0, -2.2), bot)
-})
-
-#talk-slide(
   13,
-  [Available #b(blue)[Voblint features]],
-  45,
-  section: [Proof],
-  [
-    #grid(
-      columns: 6,
-      column-gutter: 10pt,
-      domain-card([Sign], lattice([⊤], ([\<0], [0], [\>0]), [⊥]), [signs and their unions]),
-      domain-card(
-        [Interval],
-        cetz.canvas(length: 1cm, {
-          import cetz.draw: *
-          line((0, 0), (4.6, 0), stroke: 1.5pt + grey)
-          rect((1.2, -0.3), (3.2, 0.3), radius: 0.1, fill: pale, stroke: 1.5pt + ink)
-          content((2.2, 0.9), text(size: 15pt, font: "DejaVu Sans Mono")[[−2, 5]])
-        }),
-        [bounds, with widening],
-      ),
-      domain-card([Parity], lattice([⊤], ([even], [odd]), [⊥]), [even or odd]),
-      domain-card(
-        [Congruence],
-        cetz.canvas(length: 1cm, {
-          import cetz.draw: *
-          line((0, 0), (4.6, 0), stroke: 1.5pt + grey)
-          for i in range(10) {
-            let hit = calc.rem(i, 3) == 2
-            circle(
-              (0.3 + i * 0.45, 0),
-              radius: if hit { 0.16 } else { 0.07 },
-              fill: if hit { amber } else { grey },
-              stroke: none,
-            )
-          }
-          content((2.3, 0.8), text(size: 15pt, font: "DejaVu Sans Mono")[x ≡ 2 mod 3])
-        }),
-        [remainders],
-      ),
-      domain-card(
-        [Int],
-        block(inset: 4pt, {
-          set text(size: 12pt, font: "DejaVu Sans Mono")
-          grid(
-            columns: 2,
-            column-gutter: 8pt,
-            row-gutter: 6pt,
-            [sign], [\>0],
-            [interval], [[1,9]],
-            [parity], [odd],
-            [congr.], [1 mod 4],
-          )
-        }),
-        [the four, combined],
-      ),
-      domain-card(
-        [Order],
-        text(size: 22pt)[$x < y$\ $y <= z$],
-        [relations $x <= y$],
-      ),
-    )
-    #v(12pt)
-    #set text(size: 21pt)
-    #grid(
-      columns: (auto, 1fr),
-      column-gutter: 20pt,
-      row-gutter: 12pt,
-      text(weight: "bold")[Contexts], [none · entry state · call string of length $k$],
-      text(weight: "bold")[Global updates],
-      [join · join per origin · warrow · warrow per origin · bounded narrowing],
-
-      text(weight: "bold")[Program globals], [flow-sensitive · flow-insensitive],
-    )
-  ],
-  sources: [Thesis ch. 11 (instances) · the end-to-end theorem holds under every configuration run_voblint offers (§10.4)],
-  notes: [
-    What you can select, before we try it. Four non-relational numeric
-    domains: sign, interval, parity, congruence. Int is their reduced
-    product, where the components sharpen one another. Order is a relational
-    analysis that tracks facts like x < y between variables; it shows the
-    framework is not limited to per-variable maps. Analyses can be combined
-    and answer each other's queries. Contexts: none, the entry state, or
-    call strings of bounded length. Several update rules for shared values,
-    and globals kept per point or shared. The end-to-end theorem holds for
-    every one of these configurations.
-  ],
-)
-
-
-
-// The chain at the check m >= 2 of a program that calls f twice, after the
-// thesis's figure "The sets of stores at the check": the report and the verdict
-// are analyzer output (claim chain-split-entry), the sets of runs are by hand.
-#let chain-example = {
-  let snap = claim-snapshot("chain-split-entry")
-  let ctx(node) = snapshot-cluster-of(snap, node).ctx
-  let range-of(state) = {
-    let m = state.match(regex("\[(-?\d+),(-?\d+)\]"))
-    assert(m != none, message: "unexpected state " + state)
-    (int(m.captures.at(0)), int(m.captures.at(1)))
-  }
-  let r1 = range-of(snapshot-var("chain-split-entry", "f_pp1_ctx0", "m"))
-  let r2 = range-of(snapshot-var("chain-split-entry", "f_pp1_ctx1", "m"))
-  let verdict = snapshot-verdict(snap, "m >= 2")
-  let code = box(width: 400pt, vimp(
-    "fun f(n) {\n  m = 2 * n;\n  __voblint_check(m >= 2);\n  __voblint_check(m == 2);\n  return m;\n}\n\nfun main() {\n  a = f(1);\n  x = __voblint_nondet_int();\n  if (0 < x && x < 4) {\n    b = f(x);\n  }\n}",
-    size: 14pt,
-    claim: "chain-split-entry",
-    highlights: ((line: 3, fill: marker),),
-  ))
-  let chain = cetz.canvas(length: 1cm, {
-    import cetz.draw: *
-    let (lo, hi, u) = (-1, 8, 0.95)
-    let X(m) = (m - lo) * u
-    // The source runs reach m = 2 through f(1) and m = 2, 4, 6 through f(x), 0 < x < 4.
-    let rows = (
-      ([$cal(S)(v)$], "dots", (2, 4, 6), ink),
-      ([$cal(A)(v,$ #raw(ctx("f_pp1_ctx0"))$)$], "dots", (2,), vb.called),
-      ([$cal(A)(v,$ #raw(ctx("f_pp1_ctx1"))$)$], "dots", (2, 4, 6), vb.called),
-      ([#text(fill: vb.cong)[$cal(C)(v)$], collected], "dots", (2, 4, 6), vb.cong),
-      (
-        [#text(fill: blue)[$cal(R)_"res" (v)$], the report],
-        "bar",
-        (calc.min(r1.at(0), r2.at(0)), calc.max(r1.at(1), r2.at(1))),
-        blue,
-      ),
-      ([#text(fill: green)[$cal(V)_"res" (v)$], #verdict-tag(verdict)], "from", 2, green),
-    )
-    for (k, (name, kind, vals, col)) in rows.enumerate() {
-      let y = -1.1 * k
-      content((-0.4, y), text(size: 18pt, name), anchor: "east")
-      line((X(lo), y), (X(hi), y), stroke: 0.8pt + pale)
-      if kind == "dots" {
-        for m in vals { circle((X(m), y), radius: 0.18, fill: col, stroke: none) }
-      } else if kind == "bar" {
-        line((X(vals.at(0)), y), (X(vals.at(1)), y), stroke: 7pt + col.lighten(40%))
-        for m in range(vals.at(0), vals.at(1) + 1) {
-          circle((X(m), y), radius: 0.18, fill: col, stroke: none)
-        }
-      } else {
-        line((X(vals), y), (X(hi), y), stroke: 7pt + col.lighten(60%), mark: (
-          end: ">",
-          fill: col.lighten(60%),
-        ))
-        for m in range(vals, hi) { circle((X(m), y), radius: 0.18, fill: col, stroke: none) }
-      }
-    }
-    // Which side of the theorem each row belongs to.
-    let group(k0, k1, label) = {
-      let (y0, y1) = (-1.1 * k0 + 0.35, -1.1 * k1 - 0.35)
-      cetz.decorations.brace(
-        (X(hi) + 0.6, y0),
-        (X(hi) + 0.6, y1),
-        stroke: 1.2pt + grey,
-        amplitude: 0.3,
-      )
-      content((X(hi) + 1.1, (y0 + y1) / 2), anchor: "west", text(size: 17pt, fill: grey, label))
-    }
-    group(0, 3, [concrete semantics])
-    group(4, 4, [analyzer])
-    group(5, 5, [what the user sees])
-    let ya = -1.1 * rows.len() + 0.4
-    for m in range(lo + 1, hi) {
-      content((X(m), ya - 0.2), text(size: 15pt, fill: grey)[$#m$])
-    }
-    content((X(hi) + 0.2, ya - 0.2), text(size: 16pt)[$m$], anchor: "west")
-  })
-  grid(
-    columns: (auto, 1fr),
-    column-gutter: 20pt,
-    align: horizon,
-    code, align(right, chain),
-  )
-}
-
-#talk-slide(
-  14,
   [The end-to-end soundness theorem],
   80,
   section: [Proof],
   [
     #set text(size: 22pt)
+    #v(1fr)
     #align(center)[
       $
+        underbrace("run_voblint"(p) = "Analysed" "res", "the analyzer returns a report")
+        quad and quad
         underbrace(("main", s_0, []) ->_p^* (r, s, F), "a finite source run")
-        quad ==> quad
-        underbrace(exists v. med (r, s, F) ⊳ v, "observed at a node")
       $
-      #v(2pt)
+      #v(4pt)
       $
-        and quad forall v. med (r, s, F) ⊳ v ==>
-        underbrace(s in #text(fill: vb.cong)[$cal(C)(v)$], "collected")
-        and underbrace(s in #text(fill: blue)[$cal(R)_"res" (v)$], "described by the report")
-        and underbrace(s in #text(fill: green)[$cal(V)_"res" (v)$], "satisfies the verdicts")
+        ==> quad underbrace(exists v. med (r, s, F) ⊳ v, "observed at a node")
+        quad and quad forall v. med (r, s, F) ⊳ v ==>
+        underbrace(s in #text(fill: blue)[$cal(R)_"res" (v)$], "described by the report")
       $
     ]
-    #v(10pt)
-    #align(center, block(inset: (x: 16pt, y: 10pt), radius: 10pt, fill: marker.lighten(40%))[
-      $
-        underbrace(cal(S)(v), #sem("pstep") "runs")
-        subset.eq #text(fill: vb.cong)[$cal(C)(v)$] = scripts(union.big)_c cal(A)(v, c)
-        subset.eq #text(fill: blue)[$cal(R)_"res" (v)$]
-        subset.eq #text(fill: green)[$cal(V)_"res" (v)$]
-      $
-    ])
     #v(1fr)
-    // The statement on a concrete program, after the thesis's figure of the chain.
-    #align(center, scale(82%, reflow: true, chain-example))
+    #grid(
+      columns: (1fr, auto),
+      column-gutter: 40pt,
+      align: horizon,
+      block(inset: 16pt, radius: 10pt, fill: marker.lighten(40%))[
+        $#text(fill: blue)[$cal(R)_"res" (v)$] = union.big_c gamma("res"(v, c))$
+        #v(6pt)
+        #text(size: 20pt)[the stores the report's states at $v$ describe, over all contexts]
+      ],
+      cetz.canvas(length: 1cm, {
+        import cetz.draw: *
+        circle((0, 0), radius: (6, 3.2), fill: blue.lighten(85%), stroke: 2pt + blue)
+        content((0, 1.8), text(
+          size: 22pt,
+          fill: blue,
+        )[$cal(R)_"res" (v)$])
+        circle((0, 0), radius: (3, 1.1), fill: white, stroke: 1.5pt + ink)
+        for (x, y) in ((-1.6, 0.2), (-0.7, -0.4), (0.2, 0.3), (1.1, -0.3), (1.8, 0.2)) {
+          circle((x, y), radius: 0.15, fill: ink, stroke: none)
+        }
+        content((0, -1.75), text(size: 17pt)[stores real runs reach at $v$])
+      }),
+    )
     #v(1fr)
+    #small[No report without a terminating solve: partial correctness.]
   ],
-  sources: [#isathm("run_voblint_source_sound"); the four links: #isathm("source_reaches_node_collect"), #isathm("node_collect_eq_Union_activation_of_has_context"), #isathm("run_voblint_covers"), #isathm("analysis_report_verdicts_sound")],
+  sources: [#isathm("run_voblint_source_sound") · #isaconst("report_sem")],
   notes: [
-    Chaining the links gives the end-to-end theorem about run_voblint, the
-    function the command line and the browser call. Take any finite run of
-    the source program from a start store. Then the run is observed at some
-    node, and at every node it is observed at, its store is collected, is
-    described by the report, and satisfies every definite verdict. The run
-    may be a prefix of a non-terminating one. This holds whenever
-    run_voblint returns a report, for every start store with globals 0. If
-    the solver does not finish there is no report and nothing is claimed:
-    partial correctness. Below, the same statement on a concrete program:
-    the stores real runs reach lie inside the collected stores, those inside
-    what the report describes, and there every definite verdict holds. Each
-    step may add stores, which costs precision, but never loses one.
+    This is the theorem about run_voblint, the function the command line
+    and the browser call. Two premises: run_voblint returned a report res,
+    and we have a finite run of the source program. Then the run sits at
+    some node, and its store there is described by the report. What
+    described means is the box: R of res at v collects the stores the
+    report's abstract states at v stand for, over all contexts. So every
+    store a real run reaches lies inside what the report describes. It may
+    describe more, which costs precision, never less. The run may be a
+    prefix of a non-terminating one, and if the solver does not terminate
+    there is no report and nothing is claimed: partial correctness.
   ],
 )
 
@@ -1626,7 +1377,7 @@
 
 
 #talk-slide(
-  15,
+  14,
   [Goblint's architecture, #b(green)[proved in Isabelle]],
   35,
   section: [Conclusion],
@@ -1750,7 +1501,7 @@
 
 
 #talk-slide(
-  16,
+  15,
   [The formalization #b(green)[at a glance]],
   20,
   section: [Proof],
@@ -1796,7 +1547,7 @@
 )
 
 #talk-slide(
-  17,
+  16,
   [The executable analyzer #b(blue)[and its proof]],
   40,
   section: [Proof],
@@ -1878,7 +1629,7 @@
 )
 
 #talk-slide(
-  18,
+  17,
   [Interactive: #b(blue)[try it in the browser]],
   40,
   section: [Demo],
@@ -1902,11 +1653,15 @@
       image(pg("clamp.png"), width: 100%),
       {
         group([All four verdicts], (([clamp], claim-playground-link("intro-answers")),))
+        // The core of the playground's demo program: same verdicts for a == 2
+        // (UNKNOWN, UNKNOWN, PROVED, PROVED), without its loop, globals and records.
+        let ctx-demo = "fun scale(v) {\n  return v * 2;\n}\n\nfun wrap(w) {\n  r = scale(w);\n  return r;\n}\n\nfun main() {\n  a = wrap(1);\n  b = wrap(4);\n  __voblint_check(a == 2);\n}\n"
+        let ctx-link(ctx, k: 1) = playground-link(ctx-demo, ctx: ctx, k: k, graph: "analysis")
         group([Calling contexts], (
-          ([none], claim-playground-link("ctx-demo-none")),
-          ([call string 1], claim-playground-link("ctx-demo-k1")),
-          ([call string 2], claim-playground-link("ctx-demo-k2")),
-          ([entry state], claim-playground-link("ctx-demo-entry")),
+          ([none], ctx-link("none")),
+          ([call string 1], ctx-link("call-string")),
+          ([call string 2], ctx-link("call-string", k: 2)),
+          ([entry state], ctx-link("entry-state")),
         ))
         group([Mixed flow sensitivity: globals], (
           ([flow-sensitive], claim-playground-link("mixed-flow-sign")),
@@ -1926,8 +1681,8 @@
     whenever one does, but is no counterexample. DEAD means no run reaches
     the check, and UNKNOWN that the analysis cannot decide. Only DEAD says
     anything about reachability. Live demo, click the links. 1. Clamp shows
-    all four verdicts. 2. Contexts: the scale/wrap program under none, call
-    string 1, call string 2, entry state; watch the graph grow a box per
+    all four verdicts. 2. Contexts: wrap(1) and wrap(4) both call scale, under none,
+    call string 1, call string 2, entry state; watch the graph grow a box per
     context and a == 2 flip to PROVED. 3. Mixed flow sensitivity: the same
     program with globals carried in each point's state, then on one shared,
     flow-insensitive unknown per global; 0 < y is proved only in the first.
@@ -1941,7 +1696,7 @@
 // The closing page, in the style of the title page.
 #page(fill: night, margin: 0pt)[
   #metadata((
-    id: 19,
+    id: 18,
     title: [Thank you],
     seconds: 5,
     notes: [Thank you. Questions?],
