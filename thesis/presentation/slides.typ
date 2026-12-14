@@ -13,6 +13,18 @@
 #import "../lib/stats.typ": stat
 #import "../lib/theme.typ": metro
 
+// The talk's parts: the title on each part's opening page, and the section
+// label its slides carry in the top bar.
+#let parts = (
+  ([Motivation], [Motivation]),
+  ([Language and semantics], [Semantics]),
+  ([Calling contexts], [Contexts]),
+  ([Abstraction and soundness], [Soundness]),
+  ([Formalization and analyzer], [Formalization]),
+  ([Demo], [Demo]),
+)
+#let part(i) = part-slide(parts, i)
+
 #show: deck
 // Isabelle sub- and superscripts, as the thesis renders them.
 #show raw.where(lang: "isabelle"): isabelle-scripts
@@ -82,11 +94,13 @@
   ]
 ]
 
+#part(0)
+
 #talk-slide(
   2,
   [Goblint: an #b(blue)[abstract interpreter for C]],
   85,
-  section: [Motivation],
+  section: parts.at(0).at(1),
   [
     // Excerpts of Goblint regression tests and the result each test expects.
     #let cases = (
@@ -281,7 +295,7 @@
   3,
   [#b(red)[Unsound claims] in a large analyzer],
   80,
-  section: [Motivation],
+  section: parts.at(0).at(1),
   steps: 2,
   step => [
     #align(center, cetz.canvas(length: 1.22cm, {
@@ -414,7 +428,7 @@
   4,
   [Isabelle: #b(green)[programs and their proofs]],
   55,
-  section: [Motivation],
+  section: parts.at(0).at(1),
   [
     #v(1fr)
     #grid(
@@ -478,11 +492,13 @@
 
 // ======================================================= Language, example
 
+#part(1)
+
 #talk-slide(
   5,
   [Our language: VIMP, #b(blue)[a small C]],
   90,
-  section: [Example],
+  section: parts.at(1).at(1),
   [
     #set text(size: 22pt)
     // The grammar in the colours of the VIMP listings: keywords bold maroon,
@@ -535,7 +551,7 @@
   6,
   [Small-step #b(blue)[source semantics]],
   55,
-  section: [Example],
+  section: parts.at(1).at(1),
   [
     #grid(
       columns: (1fr, auto),
@@ -836,7 +852,7 @@
   7,
   [Compilation and #b(blue)[lockstep simulation]],
   100,
-  section: [Proof],
+  section: parts.at(1).at(1),
   steps: 4,
   step => {
     // One point of the run per click: the source line, the graph node, and
@@ -922,11 +938,13 @@
   ],
 )
 
+#part(2)
+
 #talk-slide(
   8,
   [A concrete semantics #b(blue)[for contexts]],
   60,
-  section: [Proof],
+  section: parts.at(2).at(1),
   {
     let yes = text(size: 30pt, fill: green, weight: "bold")[✓]
     let no = text(size: 30pt, fill: red, weight: "bold")[✗]
@@ -1006,7 +1024,7 @@
   9,
   [Activation traces: #b(blue)[a run as a tree of calls]],
   150,
-  section: [Proof],
+  section: parts.at(2).at(1),
   steps: 11,
   step => {
     // The current step of bump-run, on the graph and in the trace.
@@ -1127,7 +1145,7 @@
   10,
   [The collecting semantics, #b(blue)[split by context]],
   60,
-  section: [Proof],
+  section: parts.at(2).at(1),
   {
     let pp0(c, body) = text(size: 15pt, fill: c, weight: "bold", body)
     let caption(body) = align(center, text(size: 20pt, body))
@@ -1166,11 +1184,13 @@
   ],
 )
 
+#part(3)
+
 #talk-slide(
   11,
   [Abstract domains: #b(blue)[coarse descriptions of values]],
   50,
-  section: [Proof],
+  section: parts.at(3).at(1),
   {
     set text(size: 22pt)
     v(1fr)
@@ -1184,20 +1204,39 @@
       )),
       cetz.canvas(length: 1cm, {
         import cetz.draw: *
+        // A shared x-axis from -4 to 7; no run reaches a negative value at the check.
+        let (lo, hi, u) = (-4, 7, 1.05)
+        let X(m) = (m - lo) * u
+        let (ya, yv, yi) = (-3.8, 0, -2)
         let row(y, label) = {
-          content((-0.4, y), text(size: 19pt, label), anchor: "east")
-          line((0, y), (11, y), stroke: 0.8pt + pale)
+          content((-0.5, y), text(size: 19pt, label), anchor: "east")
+          line((X(lo) - 0.3, y), (X(hi) + 0.5, y), stroke: 0.8pt + pale)
         }
-        row(0, [values of #raw("x")])
-        for m in range(8) { circle((0.6 + m * 1.2, 0), radius: 0.18, fill: amber, stroke: none) }
-        content((10.4, 0), text(size: 20pt, fill: amber)[…])
-        content((5.5, 0.75), text(size: 18pt, fill: grey)[${0, 1, 2, …}$: infinitely many])
-        row(-2, [interval])
-        line((0.6, -2), (11, -2), stroke: 7pt + blue.lighten(40%), mark: (
+        line((X(0), yv - 0.4), (X(0), ya), stroke: (paint: grey, thickness: 1pt, dash: "dashed"))
+        row(yv, [values of #raw("x")])
+        for m in range(lo, 0) {
+          circle((X(m), yv), radius: 0.15, fill: none, stroke: 1.2pt + pale.darken(20%))
+        }
+        for m in range(0, hi) { circle((X(m), yv), radius: 0.18, fill: amber, stroke: none) }
+        content((X(hi) + 0.1, yv), text(size: 20pt, fill: amber)[…], anchor: "west")
+        content((X(3.5), yv + 0.8), text(size: 18pt, fill: grey)[${0, 1, 2, …}$: infinitely many])
+        row(yi, [interval])
+        line((X(0), yi), (X(hi) + 0.5, yi), stroke: 7pt + blue.lighten(40%), mark: (
           end: ">",
           fill: blue.lighten(40%),
         ))
-        content((5.5, -1.25), text(size: 18pt, fill: grey)[$[0, +infinity]$: two numbers])
+        line((X(0), yi - 0.3), (X(0), yi + 0.3), stroke: 3pt + blue)
+        content((X(3.5), yi + 0.8), text(size: 18pt, fill: grey)[$[0, +infinity]$: two numbers])
+        line((X(lo) - 0.5, ya), (X(hi) + 0.5, ya), stroke: 1.2pt + ink, mark: (
+          start: ">",
+          end: ">",
+          fill: ink,
+        ))
+        for m in range(lo, hi + 1) {
+          line((X(m), ya - 0.12), (X(m), ya + 0.12), stroke: 1.2pt + ink)
+          content((X(m), ya - 0.5), text(size: 15pt, fill: grey)[$#m$])
+        }
+        content((X(hi) + 0.8, ya), text(size: 18pt)[$x$], anchor: "west")
       }),
     )
     v(1fr)
@@ -1228,7 +1267,7 @@
   12,
   [Connection to #b(green)[abstract interpretation]],
   60,
-  section: [Proof],
+  section: parts.at(3).at(1),
   {
     grid(
       columns: (1fr, auto),
@@ -1282,7 +1321,7 @@
   13,
   [The end-to-end soundness theorem],
   80,
-  section: [Proof],
+  section: parts.at(3).at(1),
   [
     #set text(size: 22pt)
     #v(1fr)
@@ -1376,11 +1415,13 @@
 
 
 
+#part(4)
+
 #talk-slide(
   14,
   [Goblint's architecture, #b(green)[proved in Isabelle]],
   35,
-  section: [Conclusion],
+  section: parts.at(4).at(1),
   [
     #align(center, cetz.canvas(length: 1.1cm, {
       import cetz.draw: *
@@ -1504,7 +1545,7 @@
   15,
   [The formalization #b(green)[at a glance]],
   20,
-  section: [Proof],
+  section: parts.at(4).at(1),
   {
     align(center, grid(
       columns: (auto, auto),
@@ -1550,7 +1591,7 @@
   16,
   [The executable analyzer #b(blue)[and its proof]],
   40,
-  section: [Proof],
+  section: parts.at(4).at(1),
   [
     #align(center, cetz.canvas(length: 1cm, {
       import cetz.draw: *
@@ -1628,11 +1669,13 @@
   ],
 )
 
+#part(5)
+
 #talk-slide(
   17,
   [Interactive: #b(blue)[try it in the browser]],
   40,
-  section: [Demo],
+  section: parts.at(5).at(1),
   {
     let chip(label, url) = link(url, box(
       inset: (x: 10pt, y: 6pt),

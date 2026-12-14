@@ -117,6 +117,38 @@
   }
 }
 
+// A part's opening page: every part of the talk, the current one highlighted. It
+// carries no talk-slide metadata, so it adds neither a page number nor time.
+// `parts` holds (title, section label) pairs.
+#let part-slide(parts, current) = page[
+  #brand-bar(parts.at(current).at(1))
+  #v(1fr)
+  #pad(left: 80pt, grid(
+    columns: (60pt, auto),
+    row-gutter: 22pt,
+    align: (right + horizon, left + horizon),
+    column-gutter: 20pt,
+    ..parts
+      .enumerate()
+      .map(((i, (title, _))) => {
+        let here = i == current
+        let c = if here { blue } else { grey }
+        let size = if here { 40pt } else { 26pt }
+        (
+          text(size: size, fill: c, weight: "bold", str(i + 1)),
+          text(
+            size: size,
+            fill: if here { ink } else { grey },
+            weight: if here { "bold" } else { "regular" },
+            title,
+          ),
+        )
+      })
+      .flatten(),
+  ))
+  #v(1fr)
+]
+
 // Content of a later build step: laid out from the first step on, so the
 // centred slide keeps its height, and drawn once the step is reached.
 #let reveal(shown, body) = if shown { body } else { hide(body) }
