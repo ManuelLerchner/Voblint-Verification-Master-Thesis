@@ -19,6 +19,16 @@
       "placement": "flow-sensitive"
     }
   },
+  "bump-entry-snapshot": {
+    "fixture": "docs/readme-figures/contexts.vimp",
+    "program": "fun bump(n) {\n  return n + 1;\n}\n\nfun main() {\n  a = bump(5);\n  b = bump(4);\n  __voblint_check(a == 6);\n  __voblint_check(b == 5);\n}",
+    "settings": {
+      "analysis": "interval",
+      "context": "entry-state",
+      "globals": "warrow",
+      "placement": "flow-sensitive"
+    }
+  },
   "callee-uninit-local": {
     "fixture": "thesis/shared/programs/callee-uninit.vimp",
     "program": "fun f() {\n  __voblint_check(y == 0);\n  y = 1;\n}\nfun main() {\n  f();\n  f();\n}",
@@ -596,6 +606,26 @@
       "analysis": "int",
       "context": "none",
       "globals": "bounded-narrowing",
+      "placement": "flow-sensitive"
+    }
+  },
+  "division-alarm": {
+    "fixture": "thesis/shared/programs/division-alarm.vimp",
+    "program": "fun main() {\n  n = __voblint_nondet_int();\n  if (n < 0) { x = 1; y = 2; }\n  else { if (n == 0) { x = 2; y = 5; }\n  else { x = 4; y = 5; } }\n  __voblint_check(y != x);\n  q = 1 / (y - x);\n}",
+    "settings": {
+      "analysis": "interval",
+      "context": "none",
+      "globals": "warrow",
+      "placement": "flow-sensitive"
+    }
+  },
+  "division-proved": {
+    "fixture": "thesis/shared/programs/division-proved.vimp",
+    "program": "fun main() {\n  n = __voblint_nondet_int();\n  if (n < 0) { x = 1; y = 3; }\n  else { if (n == 0) { x = 2; y = 5; }\n  else { x = 1; y = 5; } }\n  __voblint_check(y != x);\n  q = 1 / (y - x);\n}",
+    "settings": {
+      "analysis": "interval",
+      "context": "none",
+      "globals": "warrow",
       "placement": "flow-sensitive"
     }
   },

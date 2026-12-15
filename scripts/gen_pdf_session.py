@@ -147,7 +147,8 @@ def generate(destination, include_examples=False):
         'session Voblint_Document = "HOL-Library" +',
         '  options [document = pdf, document_output = "../../output",',
         # Keep/drop directives belong to variants; document_tags assigns tags to commands.
-        f'    document_variants = "{variant}=+proof,+ML,+invisible", threads = 12]',
+        # Threads come from the `isabelle build -o threads=…` call in scripts/mk/pdf.sh.
+        f'    document_variants = "{variant}=+proof,+ML,+invisible"]',
         "  sessions",
         *[f'    "{session["name"]}"' for session in sessions],
         "  theories",

@@ -369,3 +369,11 @@ why = "Chapter 8: a terminated solve induces an entry-state policy that is total
 
 [snippets.exec_local_spec_sound]
 why = "Chapter 5: the executable local specification is sound for the concretization of the represented function."
+
+[snippets.plus_parity]
+why = "Talk, proof assistants as programming languages: a function the analyzer runs, next to its generated OCaml."
+file = "src/Analyses/Parity/Parity_Domain.thy"
+
+[snippets.parity_plus_sound]
+why = "Talk, proof assistants as programming languages: the lemma proved about that same function."
+file = "src/Analyses/Parity/Parity_Domain.thy"

@@ -1,0 +1,8 @@
+fun main() {
+  n = __voblint_nondet_int();
+  if (n < 0) { x = 1; y = 3; }
+  else { if (n == 0) { x = 2; y = 5; }
+  else { x = 1; y = 5; } }
+  __voblint_check(y != x);
+  q = 1 / (y - x);
+}

@@ -1,0 +1,11 @@
+thesis/shared/programs/division-alarm.vimp [interval]
+
+Arithmetic diagnostics
+Location  Point  Severity  Message
+--------  -----  --------  --------------------------------------
+7:3       pp10   WARNING   possible division by zero: 1 / (y - x)
+
+Assertion checks
+Location  Point  Condition  Verdict  State
+--------  -----  ---------  -------  --------------------------
+6:3       pp9    y != x     UNKNOWN  interval: y=[2,5], x=[1,4]
