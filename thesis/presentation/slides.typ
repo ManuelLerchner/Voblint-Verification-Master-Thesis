@@ -851,26 +851,18 @@
 #talk-slide(
   7,
   [Compilation and #b(blue)[lockstep simulation]],
-  100,
+  70,
   section: parts.at(1).at(1),
-  steps: 4,
-  step => {
-    // One point of the run per click: the source line, the graph node, and
-    // both configurations, which hold the same store.
-    let points = (
-      (6, "main/pp2", "a = bump(5); …", [·], [], []),
-      (
-        2,
-        "/pp0",
-        "return n + 1; restore; …",
-        $n = 5$,
-        [(#raw("a"), ·)],
-        [(#raw("pp3"), #raw("a"), ·)],
-      ),
-      (7, "main/pp3", "b = bump(4); …", $a = 6$, [], []),
-      (8, "main/pp4", "check(a == 6); …", $a = 6, b = 5$, [], []),
+  {
+    // One point of the run, inside bump(5): both configurations hold the same store.
+    let (line, node, cmd, store, src-frames, gstack) = (
+      2,
+      "/pp0",
+      "return n + 1; restore; …",
+      $n = 5$,
+      [(#raw("a"), ·)],
+      [(#raw("pp3"), #raw("a"), ·)],
     )
-    let (line, node, cmd, store, src-frames, gstack) = points.at(step - 1)
     let same(body) = box(inset: (x: 5pt, y: 2pt), radius: 4pt, fill: green.lighten(80%), body)
     // The configuration style of the pstep slide before.
     let conf(head, body) = box(
@@ -928,9 +920,8 @@
     caller's remaining work stays in the command, after restore. Inside bump,
     both stacks hold one entry, with result variable a and main's empty store.
     The proof puts one finger on
-    the source and one on the graph and steps them together. Click through:
-    the call to bump, inside bump with n = 5, back in main with a = 6, then
-    the checks. At every point both sides hold the same store. Formally a
+    the source and one on the graph and steps them together; at every point
+    both sides hold the same store, here inside bump with n = 5. Formally a
     forward simulation: every source step is matched by zero or more graph
     steps, because some source steps only rearrange the command. Only this
     direction is proved, and it is all soundness needs: an analysis that
@@ -1311,9 +1302,8 @@
     analysis builds equations over the split graph: one unknown per node and
     context, one inequality per edge. If these equations meet five local
     obligations, each saying that one kind of step is covered, then every
-    solution over-approximates the activation semantics. That is all the
-    analyzer needs: whatever the solver returns, if it solves the equations,
-    the result is sound.
+    solution over-approximates the activation semantics. Stop here: what
+    this means for a real program run is the next slide.
   ],
 )
 
@@ -1327,9 +1317,9 @@
     #v(1fr)
     #align(center)[
       $
-        underbrace("run_voblint"(p) = "Analysed" "res", "the analyzer returns a report")
-        quad and quad
         underbrace(("main", s_0, []) ->_p^* (r, s, F), "a finite source run")
+        quad and quad
+        underbrace("run_voblint"(p) = "Analysed" "res", "the analyzer returns a report")
       $
       #v(4pt)
       $
@@ -1348,35 +1338,38 @@
         #v(6pt)
         #text(size: 20pt)[the stores the report's states at $v$ describe, over all contexts]
       ],
-      cetz.canvas(length: 1cm, {
-        import cetz.draw: *
-        circle((0, 0), radius: (6, 3.2), fill: blue.lighten(85%), stroke: 2pt + blue)
-        content((0, 1.8), text(
-          size: 22pt,
-          fill: blue,
-        )[$cal(R)_"res" (v)$])
-        circle((0, 0), radius: (3, 1.1), fill: white, stroke: 1.5pt + ink)
-        for (x, y) in ((-1.6, 0.2), (-0.7, -0.4), (0.2, 0.3), (1.1, -0.3), (1.8, 0.2)) {
-          circle((x, y), radius: 0.15, fill: ink, stroke: none)
-        }
-        content((0, -1.75), text(size: 17pt)[stores real runs reach at $v$])
-      }),
+      {
+        // The proof composes the earlier slides; each arrow names the step it reuses.
+        set text(size: 25pt)
+        let hop(why) = pad(left: 24pt, text(size: 19pt, fill: grey)[↓ #h(6pt) #why])
+        grid(
+          row-gutter: 8pt,
+          [a source run reaches store $s$],
+          hop[lockstep compilation],
+          [a CFG run reaches $s$ at node $v$],
+          hop[activation traces],
+          [$s in cal(A)(v, c)$ for some context $c$],
+          hop[obligations + solver returned $"res"$],
+          [$s in gamma("res"(v, c)) subset.eq #text(fill: blue)[$cal(R)_"res" (v)$]$],
+        )
+      },
     )
     #v(1fr)
     #small[No report without a terminating solve: partial correctness.]
   ],
   sources: [#isathm("run_voblint_source_sound") · #isaconst("report_sem")],
   notes: [
-    This is the theorem about run_voblint, the function the command line
-    and the browser call. Two premises: run_voblint returned a report res,
-    and we have a finite run of the source program. Then the run sits at
-    some node, and its store there is described by the report. What
-    described means is the box: R of res at v collects the stores the
-    report's abstract states at v stand for, over all contexts. So every
-    store a real run reaches lies inside what the report describes. It may
-    describe more, which costs precision, never less. The run may be a
-    prefix of a non-terminating one, and if the solver does not terminate
-    there is no report and nothing is claimed: partial correctness.
+    The previous slide was about equations and the activation semantics.
+    This one is about the source program and run_voblint, the function the
+    command line and the browser call. Two premises: we have a finite run of
+    the source program, and run_voblint returned a report res. Then the
+    run sits at some node, and its store there is described by the report:
+    R of res at v, the box. The proof is the chain on the right, and every
+    arrow is a slide you have seen: lockstep takes the source run to the
+    graph, activation traces put it into A of v and c, and the obligations
+    with the returned solution put it into gamma of res. If the solver does
+    not terminate there is no report and nothing is claimed: partial
+    correctness.
   ],
 )
 
