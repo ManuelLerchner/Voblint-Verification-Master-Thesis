@@ -1,7 +1,8 @@
 # Site sources
 
 `pixi run pages-dev` serves the explainer, playground, profiling page and proof map
-at `http://localhost:8000`. The proof map is `proof-map.html`.
+at `http://localhost:8000`. The proof map is `proof-map.html`, and its third
+view is `proof-galaxy.html`.
 
 ## Proof-map data
 
@@ -25,6 +26,24 @@ listed in `proof-map.js`, following `docs/THEOREM_MAP.md`.
 
 Checks: `pixi run pages-lint`, `pixi run pages-links`, and
 `python3 -m unittest discover -s tests -p test_pages_proof_map.py`.
+
+## Proof-galaxy data
+
+`proof-galaxy.html` draws proof dependencies: which facts each proof uses,
+read from the kernel's derivations by `scripts/mk/proof_deps.ML`. Internal facts
+are followed through to the named facts they use. Generated facts such as
+`.simps` count as named, so there are more stars than lemmas written by hand.
+
+`isabelle-html-build` writes `build/isabelle-html/assets/proof-galaxy.json` after
+the proof map's data. `pixi run proof-galaxy-data` refreshes just this file from
+the built Voblint_Examples heap in about 3 minutes; it reads `proof-map.json`
+for the documentation links.
+
+The guided tour is the `TOUR` list in `scripts/pages_proof_galaxy.py`, in the
+order of the thesis talk. The script fails if a listed fact no longer exists.
+Angle encodes the session group and radius the distance from
+`run_voblint_source_sound`. The other end-to-end results are placed on a ring
+around it by hand. The scatter is random with a fixed seed.
 
 ## Treemap screenshot
 

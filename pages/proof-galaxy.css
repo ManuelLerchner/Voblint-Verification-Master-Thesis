@@ -1,0 +1,382 @@
+.galaxy-page {
+  --sky: #0b0a0d;
+  --panel: #17151bf0;
+  --paper: #f2efe9;
+  --soft: #b3adb5;
+  --line: #3a363f;
+  --root: #ffe9b8;
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  margin: 0;
+  overflow: hidden;
+  background: var(--sky);
+}
+.galaxy-page .site-nav {
+  flex: none;
+  background: rgb(248 244 236);
+}
+#galaxy {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  color: var(--paper);
+  color-scheme: dark;
+  font:
+    16px / 1.5 system-ui,
+    sans-serif;
+}
+#galaxy * {
+  box-sizing: border-box;
+  min-width: 0;
+}
+#sky {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  cursor: grab;
+  touch-action: none;
+  outline: none;
+}
+#sky.dragging {
+  cursor: grabbing;
+}
+#sky.pointing {
+  cursor: pointer;
+}
+#labels {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+#labels > * {
+  position: absolute;
+  left: 0;
+  top: 0;
+  white-space: nowrap;
+}
+#labels .region {
+  font:
+    600 20px / 1 Georgia,
+    serif;
+  text-shadow:
+    0 0 6px var(--sky),
+    0 0 12px var(--sky);
+}
+#labels button {
+  min-height: 30px;
+  padding: 3px 11px 3px 9px;
+  border: 1px solid #ffffff40;
+  border-radius: 15px;
+  background: #17151bd9;
+  color: var(--paper);
+  font:
+    500 14px / 1.3 system-ui,
+    sans-serif;
+  cursor: pointer;
+  pointer-events: auto;
+}
+#labels button.result {
+  border-color: var(--root);
+  color: var(--root);
+}
+#labels button:hover,
+#labels button[aria-current="true"] {
+  background: var(--root);
+  border-color: var(--root);
+  color: #17151b;
+}
+#hover {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 3;
+  max-width: 320px;
+  padding: 6px 10px;
+  background: var(--paper);
+  color: #17151b;
+  border-radius: 3px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
+#panel {
+  left: 16px;
+  top: 16px;
+  bottom: 16px;
+  width: 340px;
+  padding: 20px;
+}
+#panel h1 {
+  margin: 0 0 8px;
+  font:
+    600 34px / 1.05 Georgia,
+    serif;
+  color: var(--paper);
+}
+#fact h2 {
+  margin: 0 0 6px;
+  font:
+    600 23px / 1.2 Georgia,
+    serif;
+  color: var(--paper);
+}
+#panel h3 {
+  margin: 20px 0 4px;
+  font:
+    500 15px / 1.4 system-ui,
+    sans-serif;
+  color: var(--soft);
+}
+#side p {
+  margin: 0 0 12px;
+  color: var(--paper);
+  font-size: 16px;
+}
+#panel label {
+  display: block;
+  margin: 20px 0 4px;
+  font-size: 15px;
+  color: var(--soft);
+}
+#panel input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  font:
+    16px system-ui,
+    sans-serif;
+  color: var(--paper);
+  background: var(--sky);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+}
+#side ul,
+#side ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+#side li {
+  margin: 0;
+}
+#side li button {
+  display: block;
+  width: 100%;
+  min-height: 40px;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 3px;
+  background: none;
+  color: var(--paper);
+  font:
+    15px / 1.35 system-ui,
+    sans-serif;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+#side li button:hover {
+  background: #332f39;
+}
+#side li button[aria-current="true"] {
+  background: var(--root);
+  color: #17151b;
+}
+#side li button[aria-current="true"] small {
+  color: #17151b;
+}
+#side li small {
+  display: block;
+  color: var(--soft);
+  font-size: 13px;
+}
+#side #tour .results button {
+  font-weight: 600;
+  background: #28242e;
+  margin-bottom: 4px;
+}
+#side #tour .results button:hover {
+  background: #3d3746;
+}
+#side #tour .results button[aria-current="true"] {
+  background: var(--root);
+}
+#results {
+  max-height: 260px;
+  overflow-y: auto;
+  margin-top: 4px;
+  background: var(--sky);
+}
+#side #results p {
+  padding: 8px 12px;
+  margin: 0;
+}
+#side {
+  display: contents;
+}
+#panel,
+#fact {
+  position: absolute;
+  overflow-y: auto;
+  background: var(--panel);
+  border-radius: 4px;
+}
+#fact {
+  right: 16px;
+  top: 72px;
+  width: 330px;
+  max-height: calc(100% - 150px);
+  padding: 18px 20px;
+}
+#fact #fact-kind {
+  margin-bottom: 2px;
+  font-size: 14px;
+  color: var(--root);
+}
+#fact #fact-name {
+  overflow-wrap: anywhere;
+  font:
+    13px / 1.5 ui-monospace,
+    monospace;
+  color: var(--soft);
+}
+.modes,
+.walk {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+#galaxy .modes button,
+#galaxy .walk button,
+#reset {
+  flex: 1;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: var(--sky);
+  color: var(--paper);
+  font:
+    500 15px system-ui,
+    sans-serif;
+  cursor: pointer;
+}
+#galaxy .modes button[aria-pressed="true"] {
+  background: var(--root);
+  color: #17151b;
+  border-color: var(--root);
+}
+#galaxy .walk #tour-next {
+  flex: 2;
+}
+#galaxy .walk button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+#reset {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+}
+.views {
+  position: absolute;
+  right: 16px;
+  top: 16px;
+  display: flex;
+  padding: 3px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+#galaxy .views a {
+  padding: 8px 13px;
+  border-radius: 3px;
+  color: var(--soft);
+  font-size: 13px;
+  text-decoration: none;
+}
+#galaxy .views a:hover {
+  color: var(--paper);
+}
+#galaxy .views a[aria-current] {
+  background: #332f39;
+  color: var(--root);
+}
+#galaxy summary {
+  padding: 8px 0;
+  font-size: 15px;
+  cursor: pointer;
+}
+#direct {
+  max-height: 240px;
+  overflow-y: auto;
+}
+#legend li {
+  font-size: 15px;
+}
+#legend i {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  margin-right: 10px;
+  border-radius: 50%;
+}
+#side #legend small {
+  display: inline;
+  margin-left: 6px;
+}
+#side .fine {
+  margin-top: 20px;
+  font-size: 14px;
+  color: var(--soft);
+}
+#galaxy a {
+  color: var(--root);
+}
+#galaxy :focus-visible {
+  outline: 2px solid var(--root);
+  outline-offset: 2px;
+}
+@media (max-width: 1000px) {
+  #side {
+    display: block;
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 50%;
+    overflow-y: auto;
+    background: var(--panel);
+  }
+  #panel,
+  #fact {
+    position: static;
+    width: auto;
+    max-height: none;
+    overflow: visible;
+    border-radius: 0;
+    padding: 16px;
+    background: none;
+  }
+  #fact {
+    border-bottom: 1px solid var(--line);
+  }
+  #panel h1 {
+    font-size: 26px;
+  }
+  .views {
+    top: 8px;
+    right: 8px;
+  }
+  #reset {
+    display: none;
+  }
+  #labels .region {
+    font-size: 15px;
+  }
+}

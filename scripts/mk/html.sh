@@ -22,5 +22,7 @@ cp -R "$ISABELLE_HOME_USER/browser_info/." "$HTML_DIR/"
 # Keep the interactive map with the HTML artifact: Pages needs no Isabelle runtime.
 bash "$REPO_ROOT/scripts/mk/entity-deps.sh"
 python3 "$REPO_ROOT/scripts/pages_proof_map.py" --html "$HTML_DIR" --out "$HTML_DIR/assets/proof-map.json"
+bash "$REPO_ROOT/scripts/mk/proof-galaxy.sh"
+python3 "$REPO_ROOT/scripts/pages_proof_galaxy.py" --map "$HTML_DIR/assets/proof-map.json" --out "$HTML_DIR/assets/proof-galaxy.json"
 touch "$HTML_DIR/.nojekyll"
 echo "Open $HTML_DIR/Voblint/Voblint_Examples/index.html"

@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Voblint Proof Galaxy: What the Soundness Proof Rests On</title>
+  <link rel="sitemap" type="application/xml" href="sitemap.xml">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <meta name="twitter:image" content="https://manuellerchner.github.io/Voblint-Verification-Master-Thesis/assets/banner.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta property="og:image" content="https://manuellerchner.github.io/Voblint-Verification-Master-Thesis/assets/banner.png">
+  <meta property="og:url" content="https://manuellerchner.github.io/Voblint-Verification-Master-Thesis/proof-galaxy.html">
+  <meta property="og:site_name" content="Voblint">
+  <meta property="og:type" content="website">
+  <meta name="twitter:description" content="A 3D star map of the Isabelle/HOL proof behind Voblint. Every star is a proved fact, and selecting one lights up everything its proof rests on.">
+  <meta name="twitter:title" content="Voblint Proof Galaxy: What the Soundness Proof Rests On">
+  <meta property="og:description" content="A 3D star map of the Isabelle/HOL proof behind Voblint. Every star is a proved fact, and selecting one lights up everything its proof rests on.">
+  <meta property="og:title" content="Voblint Proof Galaxy: What the Soundness Proof Rests On">
+  <meta name="description" content="A 3D star map of the Isabelle/HOL proof behind Voblint. Every star is a proved fact, and selecting one lights up everything its proof rests on.">
+  <link rel="canonical" href="https://manuellerchner.github.io/Voblint-Verification-Master-Thesis/proof-galaxy.html">
+  <link rel="icon" href="assets/favicon.png">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="proof-galaxy.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" defer></script>
+  <script src="proof-galaxy.js" type="module"></script>
+</head>
+<body class="galaxy-page">
+  <nav class="site-nav" aria-label="Site">
+    <div class="page-shell site-nav-inner">
+      <a class="site-brand" href="index.html">
+        <img src="assets/favicon.png" alt="" width="28" height="28">
+        <span>Voblint</span>
+      </a>
+      <ul class="site-links">
+        <li><a href="index.html">How it works</a></li>
+        <li><a href="profiling.html">Profiling</a></li>
+        <li><a href="proof-map.html" aria-current="page">Proof map</a></li>
+        <li><a href="formalization.pdf">Formalization</a></li>
+        <li><a href="thesis.pdf">Thesis</a></li>
+        <li><a href="paper.pdf">Paper</a></li>
+        <li><a href="slides.pdf">Slides</a></li>
+        <li class="site-actions">
+          <a class="nav-icon" href="https://github.com/ManuelLerchner/Voblint-Verification-Master-Thesis" target="_blank" rel="noreferrer" title="GitHub">
+            <i class="fa-brands fa-github" aria-hidden="true"></i><span class="visually-hidden">GitHub</span>
+          </a>
+          <a class="nav-cta" href="playground.html">
+            <i class="fa-solid fa-play" aria-hidden="true"></i> Playground
+          </a>
+        </li>
+      </ul>
+    </div>
+  </nav>
+
+  <main id="galaxy">
+    <canvas id="sky" tabindex="0" aria-label="Star map of the proof. Drag to turn, scroll to zoom, click a star to select it. The tour and search lists select the same facts by keyboard."></canvas>
+    <div id="labels"></div>
+    <div id="hover" hidden></div>
+    <div id="side">
+      <section id="fact" hidden>
+        <p id="fact-kind"></p>
+        <h2 id="fact-title"></h2>
+        <p id="fact-about"></p>
+        <p id="fact-name"></p>
+        <div class="modes" role="group" aria-label="What to light up">
+          <button id="mode-uses" type="button" aria-pressed="true">Rests on</button>
+          <button id="mode-used" type="button" aria-pressed="false">Used by</button>
+        </div>
+        <p id="fact-count" aria-live="polite"></p>
+        <div class="walk">
+          <button id="tour-prev" type="button">← Back</button>
+          <button id="tour-next" type="button">Next in the tour →</button>
+        </div>
+        <details id="chain-box"><summary>Shortest way here from the end-to-end theorem</summary><ol id="chain"></ol></details>
+        <details><summary id="direct-title">Direct uses</summary><ul id="direct"></ul></details>
+      </section>
+    <aside id="panel">
+      <h1>Proof galaxy</h1>
+      <p id="summary">Loading the proof…</p>
+      <div id="tour"></div>
+      <label for="search">Find any fact</label>
+      <input id="search" type="search" autocomplete="off" spellcheck="false" placeholder="e.g. congruence_mod">
+      <ul id="results" hidden></ul>
+      <h3>Regions</h3>
+      <ul id="legend"></ul>
+      <p class="fine">Lines are proof dependencies from Isabelle’s kernel, unlike the <a href="proof-map.html">proof map</a>, which links names in statements. Distance from the centre follows the number of steps from the end-to-end theorem; the other end-to-end results circle it. Definitions appear as the fact Isabelle generates from them, and generated facts count as stars.</p>
+    </aside>
+    </div>
+    <div class="views"><a href="proof-map.html?view=treemap">Treemap</a><a href="proof-map.html?view=wheel">Corpus wheel</a><a href="proof-galaxy.html" aria-current="page">Proof galaxy</a></div>
+    <button id="reset" type="button">Reset view</button>
+    <noscript>This map needs JavaScript. You can read the <a href="index.html">explainer</a> without it.</noscript>
+  </main>
+</body>
+</html>

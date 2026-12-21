@@ -217,6 +217,10 @@ proof-map-figure = { cmd = "node scripts/capture_proof_map.mjs --check", descrip
 proof-map-data = { cmd = "python3 scripts/pages_proof_map.py", depends-on = [
   "thesis-deps-export",
 ], description = "Refresh the proof-map snapshot from Isabelle entities and rendered HTML." }
+proof-galaxy-export = { cmd = "bash scripts/mk/proof-galaxy.sh", description = "Export which facts each proof uses from the built Voblint_Examples heap (about 3 minutes)." }
+proof-galaxy-data = { cmd = "python3 scripts/pages_proof_galaxy.py", depends-on = [
+  "proof-galaxy-export",
+], description = "Refresh the proof galaxy's data from the kernel's proof dependencies; run proof-map-data first." }
 thesis-deps-export = { cmd = "bash scripts/mk/entity-deps.sh", description = "Export the statement-level dependency graph of every project theory from the built Voblint_Examples heap." }
 thesis-deps-write = { cmd = "python3 thesis/tools/entity_deps.py --write", depends-on = [
   "thesis-deps-export",
