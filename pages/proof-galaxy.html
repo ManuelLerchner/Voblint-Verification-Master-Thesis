@@ -21,11 +21,12 @@
   <link rel="icon" href="assets/favicon.png">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="proof-map.css">
   <link rel="stylesheet" href="proof-galaxy.css">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" defer></script>
   <script src="proof-galaxy.js" type="module"></script>
 </head>
-<body class="galaxy-page">
+<body class="proof-map-page galaxy-page">
   <nav class="site-nav" aria-label="Site">
     <div class="page-shell site-nav-inner">
       <a class="site-brand" href="index.html">
@@ -52,43 +53,51 @@
     </div>
   </nav>
 
-  <main id="galaxy">
-    <canvas id="sky" tabindex="0" aria-label="Star map of the proof. Drag to turn, scroll to zoom, click a star to select it. The tour and search lists select the same facts by keyboard."></canvas>
-    <div id="labels"></div>
-    <div id="hover" hidden></div>
-    <div id="side">
-      <section id="fact" hidden>
-        <p id="fact-kind"></p>
-        <h2 id="fact-title"></h2>
-        <p id="fact-about"></p>
-        <p id="fact-name"></p>
-        <div class="modes" role="group" aria-label="What to light up">
-          <button id="mode-uses" type="button" aria-pressed="true">Rests on</button>
-          <button id="mode-used" type="button" aria-pressed="false">Used by</button>
-        </div>
-        <p id="fact-count" aria-live="polite"></p>
-        <div class="walk">
-          <button id="tour-prev" type="button">← Back</button>
-          <button id="tour-next" type="button">Next in the tour →</button>
-        </div>
-        <details id="chain-box"><summary>Shortest way here from the end-to-end theorem</summary><ol id="chain"></ol></details>
-        <details><summary id="direct-title">Direct uses</summary><ul id="direct"></ul></details>
-      </section>
-    <aside id="panel">
+  <main class="proof-layout">
+    <aside class="proof-sidebar" aria-label="Explore the proof">
+      <p class="proof-eyebrow">THE FORMALIZATION / ISABELLE · HOL</p>
       <h1>Proof galaxy</h1>
-      <p id="summary">Loading the proof…</p>
+      <p class="proof-intro">Every star is a proved fact. Lines show which facts each proof uses, up to the end-to-end soundness theorem in the middle.</p>
+      <div class="proof-stats" id="stats" aria-live="polite">Loading the proof…</div>
+      <label class="proof-search-label" for="search">Find a fact</label>
+      <input id="search" type="search" placeholder="Try congruence_mod…" autocomplete="off" spellcheck="false" aria-controls="results">
+      <div id="results" class="proof-results" aria-label="Matching facts"></div>
       <div id="tour"></div>
-      <label for="search">Find any fact</label>
-      <input id="search" type="search" autocomplete="off" spellcheck="false" placeholder="e.g. congruence_mod">
-      <ul id="results" hidden></ul>
-      <h3>Regions</h3>
-      <ul id="legend"></ul>
-      <p class="fine">Lines are proof dependencies from Isabelle’s kernel, unlike the <a href="proof-map.html">proof map</a>, which links names in statements. Distance from the centre follows the number of steps from the end-to-end theorem; the other end-to-end results circle it. Definitions appear as the fact Isabelle generates from them, and generated facts count as stars.</p>
+      <details class="proof-about">
+        <summary>How to read this map</summary>
+        <p>The lines are proof dependencies from Isabelle’s kernel. The <a href="proof-map.html">treemap and corpus wheel</a> show something else: which names a statement mentions.</p>
+        <p>Angle and color group the sessions. Distance from the center follows the number of steps from the end-to-end theorem. The other end-to-end results circle it. Stars the theorem does not use lie further out.</p>
+        <p>Definitions appear as the fact Isabelle generates from them, and other generated facts count as stars too.</p>
+      </details>
     </aside>
-    </div>
-    <div class="views"><a href="proof-map.html?view=treemap">Treemap</a><a href="proof-map.html?view=wheel">Corpus wheel</a><a href="proof-galaxy.html" aria-current="page">Proof galaxy</a></div>
-    <button id="reset" type="button">Reset view</button>
-    <noscript>This map needs JavaScript. You can read the <a href="index.html">explainer</a> without it.</noscript>
+    <section class="proof-stage" id="stage" aria-label="Interactive proof dependencies">
+      <div class="proof-stage-heading"><div class="proof-view-tabs"><a href="proof-map.html?view=treemap">Treemap</a><a href="proof-map.html?view=wheel">Corpus wheel</a><a href="proof-galaxy.html" aria-current="page">Proof galaxy</a></div></div>
+      <canvas id="sky" tabindex="0" aria-label="Proof galaxy. Drag to turn, scroll to zoom, click a star to select it. The tour and search lists select the same facts by keyboard."></canvas>
+      <div id="labels"></div>
+      <div id="hover" class="proof-tooltip" hidden></div>
+      <div class="proof-legend" id="legend"></div>
+      <div class="proof-controls"><button id="zoom-in" type="button" aria-label="Zoom in">+</button><button id="zoom-out" type="button" aria-label="Zoom out">−</button><button id="reset" type="button">Reset view</button><button id="replay" type="button">Replay</button></div>
+      <p class="proof-stage-hint">Drag to turn · scroll to zoom · click a star or label</p>
+      <p id="map-status" class="proof-map-status" role="status">Loading the proof…</p>
+      <noscript>This map needs JavaScript. You can read the <a href="index.html">explainer</a> without it.</noscript>
+    </section>
+    <section id="fact" aria-label="Selected fact" hidden>
+      <p id="fact-kind"></p>
+      <h2 id="fact-title"></h2>
+      <p id="fact-about"></p>
+      <p id="fact-name"></p>
+      <div class="choice" role="group" aria-label="What to light up">
+        <button id="mode-uses" type="button" aria-pressed="true">Rests on</button>
+        <button id="mode-used" type="button" aria-pressed="false">Used by</button>
+      </div>
+      <p id="fact-count" aria-live="polite"></p>
+      <div class="walk">
+        <button id="tour-prev" type="button">← Back</button>
+        <button id="tour-next" type="button">Next in the tour →</button>
+      </div>
+      <details id="chain-box"><summary>Shortest way here from the end-to-end theorem</summary><div id="chain"></div></details>
+      <details><summary id="direct-title">Direct uses</summary><div id="direct"></div></details>
+    </section>
   </main>
 </body>
 </html>

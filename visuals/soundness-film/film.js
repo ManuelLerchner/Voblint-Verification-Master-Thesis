@@ -747,4 +747,7 @@
     requestAnimationFrame(frame);
   };
   requestAnimationFrame(frame);
-})();
+})().catch((error) => {
+  console.error(error);
+  document.querySelector(".hint").textContent = "The 3D view could not start. It needs WebGL and a network connection; turning on hardware acceleration in the browser’s settings and restarting it usually helps.";
+});

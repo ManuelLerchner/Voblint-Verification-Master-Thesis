@@ -43,8 +43,7 @@ const start = (GALAXY) => {
 
   // ------------------------------------------------------------------ scene
   const canvas = $("sky");
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-  renderer.setClearColor(0x0b0a0d);
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(46, 1, 0.5, 1200);
   const uniforms = {
@@ -84,29 +83,28 @@ const start = (GALAXY) => {
         uniforms,
         transparent: true,
         depthWrite: false,
-        blending: THREE.AdditiveBlending,
         vertexShader: `
       attribute vec3 tint; attribute float size, reach;
       uniform float wave, focus, scale, time;
-      varying vec3 vTint; varying float vGlow;
+      varying vec3 vTint; varying float vInk;
       void main() {
         // reach: steps from the selected star, or -1 when the search never gets here.
         float lit = reach < -0.5 ? 0.0 : smoothstep(reach - 0.6, reach, wave);
         float front = reach < -0.5 ? 0.0 : lit * exp(-1.6 * max(0.0, wave - reach));
         float twinkle = 0.9 + 0.1 * sin(time * 1.3 + position.x * 7.0 + position.z * 3.0);
-        vGlow = mix(0.62, mix(0.2, 1.0, lit), focus) * twinkle + front * 0.9;
-        vTint = mix(tint, vec3(1.0), 0.18 + 0.5 * front);
+        vInk = mix(0.7, mix(0.2, 0.92, lit), focus) * twinkle;
+        vTint = mix(mix(tint, vec3(0.62, 0.67, 0.7), focus * 0.55 * (1.0 - lit)), tint * 0.55, front);
         vec4 eye = modelViewMatrix * vec4(position, 1.0);
         gl_PointSize = clamp(size * (1.0 + 0.9 * front) * scale / -eye.z, 1.6, 90.0);
         gl_Position = projectionMatrix * eye;
       }`,
         fragmentShader: `
-      varying vec3 vTint; varying float vGlow;
+      varying vec3 vTint; varying float vInk;
       void main() {
         float r = 2.0 * length(gl_PointCoord - 0.5);
         if (r > 1.0) discard;
-        float core = smoothstep(0.42, 0.18, r), halo = pow(1.0 - r, 2.6) * 0.55;
-        gl_FragColor = vec4(vTint * vGlow * (core + halo), 1.0);
+        float core = smoothstep(0.62, 0.42, r), halo = pow(1.0 - r, 2.0) * 0.35;
+        gl_FragColor = vec4(vTint, vInk * max(core, halo));
       }`,
       }),
     ),
@@ -116,7 +114,6 @@ const start = (GALAXY) => {
     uniforms: { ...uniforms, strength: { value: 0.1 } },
     transparent: true,
     depthWrite: false,
-    blending: THREE.AdditiveBlending,
     vertexShader: `
       attribute vec3 tint; attribute float at;
       varying vec3 vTint; varying float vAt;
@@ -126,7 +123,7 @@ const start = (GALAXY) => {
       void main() {
         if (vAt > wave) discard;
         float front = exp(-3.0 * (wave - vAt));
-        gl_FragColor = vec4(vTint * (strength + front * 0.5), 1.0);
+        gl_FragColor = vec4(vTint, strength + front * 0.4);
       }`,
   });
   const beams = new THREE.LineSegments(new THREE.BufferGeometry(), beamMaterial);
@@ -134,7 +131,7 @@ const start = (GALAXY) => {
   scene.add(beams);
   const trail = new THREE.Line(
     new THREE.BufferGeometry(),
-    new THREE.LineBasicMaterial({ color: 0xffe9b8, transparent: true, depthTest: false }),
+    new THREE.LineBasicMaterial({ color: 0xbe573b, transparent: true, depthTest: false }),
   );
   trail.frustumCulled = false;
   scene.add(trail);
@@ -181,30 +178,25 @@ const start = (GALAXY) => {
   const wish = { yaw: 0.6, pitch: 0.62, distance: 190, target: new THREE.Vector3() };
   let idle = true,
     W = 1,
-    H = 1,
-    left = 0,
-    above = 0;
+    H = 1;
   const HOME = { yaw: 0.6, pitch: 0.62 };
   let homeDistance = 190;
   const resize = () => {
-    const box = $("galaxy").getBoundingClientRect(),
-      w = box.width,
-      h = box.height,
-      phone = w <= 1000;
+    const w = $("stage").clientWidth,
+      h = $("stage").clientHeight;
+    // The card of the selected fact covers part of the stage, except on phones.
+    const card = innerWidth <= 700 ? 0 : $("fact").offsetWidth || 300;
     W = w;
     H = h;
-    left = box.left;
-    above = box.top;
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
-    if (phone) camera.setViewOffset(w, h, 0, h * 0.25, w, h);
-    else camera.setViewOffset(w, h, -5, 0, w, h);
+    camera.setViewOffset(w, h, card / 2, 0, w, h);
     uniforms.scale.value = h * renderer.getPixelRatio() * 0.95;
-    homeDistance = 190 * Math.max(1, 1.25 / ((phone ? w : w - 720) / h));
+    homeDistance = 175 * Math.max(1, 1.2 / ((w - card) / h));
   };
-  addEventListener("resize", resize);
   resize();
+  new ResizeObserver(resize).observe($("stage"));
   wish.distance = homeDistance;
 
   const touches = new Map();
@@ -220,7 +212,7 @@ const start = (GALAXY) => {
     canvas.classList.add("dragging");
   });
   canvas.addEventListener("pointermove", (e) => {
-    mouse = [e.clientX - left, e.clientY - above];
+    mouse = [e.offsetX, e.offsetY];
     const last = touches.get(e.pointerId);
     if (!last) return;
     const dx = e.clientX - last[0],
@@ -243,7 +235,7 @@ const start = (GALAXY) => {
     pinch = 0;
     canvas.classList.remove("dragging");
     if (e.type === "pointerup" && single && moved < 6) {
-      const hit = nearest(e.clientX - left, e.clientY - above, e.pointerType === "touch" ? 26 : 13);
+      const hit = nearest(e.offsetX, e.offsetY, e.pointerType === "touch" ? 26 : 13);
       if (hit >= 0) select(hit);
     }
   };
@@ -276,6 +268,16 @@ const start = (GALAXY) => {
     }
     if (e.key === "+" || e.key === "-")
       wish.distance = Math.min(500, Math.max(8, wish.distance * (e.key === "+" ? 0.85 : 1.18)));
+  });
+
+  const zoom = (factor) => {
+    idle = false;
+    wish.distance = Math.min(500, Math.max(8, wish.distance * factor));
+  };
+  $("zoom-in").addEventListener("click", () => zoom(0.75));
+  $("zoom-out").addEventListener("click", () => zoom(1.33));
+  $("replay").addEventListener("click", () => {
+    uniforms.wave.value = 0;
   });
 
   const matrix = new THREE.Matrix4();
@@ -313,18 +315,18 @@ const start = (GALAXY) => {
     mode = "uses",
     speed = 1,
     end = 0;
-  const factButton = (i) => {
-    const li = document.createElement("li"),
-      button = document.createElement("button"),
+  const listButton = (i, title, detail, choose) => {
+    const button = document.createElement("button"),
       small = document.createElement("small");
     button.type = "button";
-    button.textContent = shortName(i);
-    small.textContent = theoryOf(i);
-    button.append(small);
-    button.addEventListener("click", () => select(i));
-    li.append(button);
-    return li;
+    button.className = "proof-result";
+    button.dataset.fact = i;
+    small.textContent = detail;
+    button.append(title, small);
+    button.addEventListener("click", choose);
+    return button;
   };
+  const factButton = (i) => listButton(i, shortName(i), theoryOf(i), () => select(i));
   const select = (i, fly = true) => {
     selected = i;
     const next = mode === "uses" ? deps : users;
@@ -332,7 +334,7 @@ const start = (GALAXY) => {
     for (let k = 0; k < count; k++) reach[k] = found.depth[k];
     stars.attributes.reach.needsUpdate = true;
 
-    // Past a few thousand lines the picture burns out, so large selections
+    // Past a few thousand lines the picture clogs up, so large selections
     // keep one shortest path to every star.
     let edges = 0;
     for (const k of found.order) edges += next[k].length;
@@ -367,7 +369,7 @@ const start = (GALAXY) => {
     beams.geometry.setAttribute("tint", new THREE.BufferAttribute(tint, 3));
     beams.geometry.setAttribute("at", new THREE.BufferAttribute(at, 1));
     // Thousands of overlapping lines add up, so each one gets fainter.
-    beamMaterial.uniforms.strength.value = Math.min(0.5, 1.6 / Math.sqrt(edges + 1));
+    beamMaterial.uniforms.strength.value = Math.min(0.55, Math.max(0.09, 3 / Math.sqrt(edges + 1)));
     end = found.deepest + 3;
     speed = Math.max(1.6, end / 6);
     uniforms.wave.value = reduced.matches ? end : 0;
@@ -448,7 +450,6 @@ const start = (GALAXY) => {
     mode = "uses";
     idle = false;
     select(stops[Math.max(0, stops.indexOf(stopOf.get(selected)) + delta)].fact);
-    $("side").scrollTo({ top: 0 });
   };
   $("tour-prev").addEventListener("click", () => walk(-1));
   $("tour-next").addEventListener("click", () => walk(1));
@@ -460,45 +461,44 @@ const start = (GALAXY) => {
   });
 
   // ------------------------------------------------------------------ panel
-  $("summary").textContent =
-    `Each star is a proved fact in Voblint’s Isabelle development. The bright one in the middle is its end-to-end soundness theorem. It rests on ${number(fromRoot.order.length - 1)} of the ${number(count - 1)} others.`;
+  const stat = (value, label) => {
+    const div = document.createElement("div"),
+      strong = document.createElement("strong");
+    strong.textContent = number(value);
+    div.append(strong, label);
+    return div;
+  };
+  $("stats").replaceChildren(
+    stat(count, "facts"),
+    stat(fromRoot.order.length - 1, "below the theorem"),
+    stat(fromRoot.deepest, "steps deep"),
+  );
   $("tour").append(
-    ...tour.flatMap(([chapter, list], c) => {
-      const heading = document.createElement("h3"),
-        ul = document.createElement("ul");
+    ...tour.map(([chapter, list], c) => {
+      const part = document.createElement("section"),
+        heading = document.createElement("h2");
       heading.textContent = chapter;
-      if (c === 0) ul.className = "results";
-      ul.append(
-        ...list.map(([fact, kind, title]) => {
-          const li = document.createElement("li"),
-            button = document.createElement("button"),
-            small = document.createElement("small");
-          button.type = "button";
-          button.dataset.fact = fact;
-          small.textContent = `${kind} · ${shortName(fact)}`;
-          button.append(title, small);
-          button.addEventListener("click", () => {
+      if (c === 0) part.className = "results";
+      part.append(
+        heading,
+        ...list.map(([fact, kind, title]) =>
+          listButton(fact, title, `${kind} · ${shortName(fact)}`, () => {
             mode = "uses";
             idle = false;
             select(fact);
-            $("side").scrollTo({ top: 0 });
-          });
-          li.append(button);
-          return li;
-        }),
+          }),
+        ),
       );
-      return [heading, ul];
+      return part;
     }),
   );
   $("legend").append(
-    ...groups.map(([name, colour], g) => {
-      const li = document.createElement("li"),
-        dot = document.createElement("i"),
-        small = document.createElement("small");
+    ...groups.map(([name, colour]) => {
+      const item = document.createElement("span"),
+        dot = document.createElement("i");
       dot.style.background = colour;
-      small.textContent = number(groupOf.filter((x) => x === g).length);
-      li.append(dot, name, small);
-      return li;
+      item.append(dot, name);
+      return item;
     }),
   );
   const results = $("results"),
@@ -507,22 +507,24 @@ const start = (GALAXY) => {
   const lower = names.map((n) => n.toLowerCase());
   field.addEventListener("input", () => {
     const words = field.value.toLowerCase().split(/\s+/).filter(Boolean);
-    results.hidden = !words.length;
     matches = words.length
       ? lower.flatMap((n, i) => (words.every((w) => n.includes(w)) ? [i] : []))
       : [];
     matches.sort((a, b) => users[b].length - users[a].length);
     results.replaceChildren(...matches.slice(0, 40).map(factButton));
-    if (!matches.length)
+    if (words.length && !matches.length)
       results.append(
-        Object.assign(document.createElement("p"), { textContent: "No fact has that name." }),
+        Object.assign(document.createElement("p"), {
+          className: "proof-muted",
+          textContent: "No fact has that name.",
+        }),
       );
   });
   field.addEventListener("keydown", (e) => {
     if (e.key === "Enter" && matches.length) select(matches[0]);
     if (e.key === "Escape") {
       field.value = "";
-      results.hidden = true;
+      results.replaceChildren();
     }
   });
 
@@ -555,7 +557,8 @@ const start = (GALAXY) => {
     renderer.render(scene, camera);
 
     const taken = [],
-      cardBottom = $("fact").offsetTop + $("fact").offsetHeight + 6;
+      cardLeft = innerWidth <= 700 ? W : W - $("fact").offsetWidth - 34,
+      cardBottom = $("fact").offsetTop + $("fact").offsetHeight + 8;
     // Later labels give way to earlier ones: the selection, then the results.
     const rank = (label) => (Number(label.el.dataset.fact) === selected ? 0 : label.rank);
     for (const label of [...labels].sort((a, b) => rank(a) - rank(b))) {
@@ -566,11 +569,10 @@ const start = (GALAXY) => {
         y = p && p[1] - label.height / 2;
       const covered =
         !p ||
-        (W <= 1000
-          ? y > H * 0.5 - label.height || y < 52
-          : x < 366 || (y < cardBottom && x + label.width > W - 356)) ||
+        (y < cardBottom && x + label.width > cardLeft) ||
+        y < 62 ||
+        y + label.height > H - 76 ||
         x < 4 ||
-        y < 4 ||
         x + label.width > W - 4;
       const clash =
         covered ||
@@ -595,16 +597,34 @@ const start = (GALAXY) => {
       hover.style.transform = `translate(${Math.min(mouse[0] + 14, W - hover.offsetWidth - 8)}px, ${mouse[1] + 16}px)`;
     requestAnimationFrame(frame);
   };
+  canvas.addEventListener("webglcontextlost", () => {
+    $("map-status").textContent =
+      "The browser stopped the 3D view. Reload the page to bring it back.";
+    $("map-status").hidden = false;
+  });
+  $("map-status").hidden = true;
   if (reduced.matches) Object.assign(view, { distance: wish.distance });
   select(root);
   requestAnimationFrame(frame);
 };
 
+const fail = (message, error) => {
+  $("map-status").textContent = message;
+  $("stats").textContent = "";
+  console.error(error);
+};
 try {
   const response = await fetch("assets/proof-galaxy.json");
   if (!response.ok) throw new Error(`assets/proof-galaxy.json: ${response.status}`);
-  start(await response.json());
+  const data = await response.json();
+  try {
+    start(data);
+  } catch (error) {
+    fail(
+      "This view needs WebGL, which the browser could not start. Turning on hardware acceleration in its settings and restarting it usually helps.",
+      error,
+    );
+  }
 } catch (error) {
-  $("summary").textContent = "The proof data could not be loaded.";
-  console.error(error);
+  fail("The proof data could not be loaded.", error);
 }

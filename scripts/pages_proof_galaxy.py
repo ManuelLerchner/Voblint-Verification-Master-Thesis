@@ -19,24 +19,24 @@ ROOT = "Analysis_Certified.run_voblint_source_sound"
 
 # Label, colour, sessions. The order is the walk around the galaxy.
 GROUPS = [
-    ("Source language and graph", "#6fb7ff", ["VIMP", "CFG", "Compile"]),
-    ("Top-down solver (prior work)", "#ffd34d", ["TD"]),
+    ("Source language and graph", "#4d76b5", ["VIMP", "CFG", "Compile"]),
+    ("Top-down solver (prior work)", "#b08a1e", ["TD"]),
     (
         "Solver bridge and framework",
-        "#ff8a4c",
+        "#c8643c",
         ["Solver", "Framework", "Routing", "Exec"],
     ),
-    ("Abstract domains", "#7be0b0", ["Domain", "Nonrelational"]),
+    ("Abstract domains", "#3f9562", ["Domain", "Nonrelational"]),
     (
         "Analyses",
-        "#ff6f91",
+        "#b85c85",
         [
             f"Analysis_{a}"
             for a in ("Sign", "Interval", "Parity", "Congruence", "Int", "Relational")
         ],
     ),
-    ("Results and run_voblint", "#ffffff", ["Result", "CLI", "Codegen"]),
-    ("Examples and regressions", "#8b94a7", ["Examples"]),
+    ("Results and run_voblint", "#7d58b0", ["Result", "CLI", "Codegen"]),
+    ("Examples and regressions", "#87919a", ["Examples"]),
 ]
 
 # The guided tour follows the thesis talk: (chapter, stops), and each stop is
