@@ -1,8 +1,22 @@
 # Site sources
 
-`pixi run pages-dev` serves the explainer, playground, profiling page and proof map
+`pixi run pages-dev` serves the explainer, animation, playground, profiling page and proof map
 at `http://localhost:8000`. The proof map is `proof-map.html`, and its third
 view is `proof-galaxy.html`.
+
+## Animation
+
+`animation.html` is a scroll-driven 3D film that follows
+`data/animation/count.vimp` from source to verdict. `animation.js` draws it.
+`pixi run animation-data` refreshes `animation-data.js` from Voblint's output:
+
+- the intervals, contexts and verdicts;
+- the equations, one per program point and context, from the edges of the graph
+  snapshot. The script fails if they read other points than the solver's trace;
+- the solver's steps, from `--trace`.
+
+The run's steps, stores and activation trace are written out in `animation.js`.
+The five obligations of `activation_coverage` are illustrated on single stores.
 
 ## Proof-map data
 

@@ -217,6 +217,9 @@ proof-map-figure = { cmd = "node scripts/capture_proof_map.mjs --check", descrip
 proof-map-data = { cmd = "python3 scripts/pages_proof_map.py", depends-on = [
   "thesis-deps-export",
 ], description = "Refresh the proof-map snapshot from Isabelle entities and rendered HTML." }
+animation-data = { cmd = "python3 scripts/pages_animation.py && biome format --write pages/animation-data.js", depends-on = [
+  "cli-build",
+], description = "Refresh the animation page's data from Voblint's output on its program." }
 proof-galaxy-export = { cmd = "bash scripts/mk/proof-galaxy.sh", description = "Export which facts each proof uses from the built Voblint_Examples heap (about 3 minutes)." }
 proof-galaxy-data = { cmd = "python3 scripts/pages_proof_galaxy.py", depends-on = [
   "proof-galaxy-export",

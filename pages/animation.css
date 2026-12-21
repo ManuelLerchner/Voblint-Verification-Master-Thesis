@@ -1,0 +1,336 @@
+:root {
+  color-scheme: light;
+  --ground: #e4e7e6;
+  --ink: #17191a;
+  --two: #1f5fd0;
+  --one: #d9480f;
+  --run: #ffc400;
+  --good: #14733b;
+  --bad: #c3161c;
+  --unsure: #8a5a00;
+}
+* {
+  box-sizing: border-box;
+  min-width: 0;
+}
+/* Playback scrolls a little every frame, which smooth scrolling would restart. */
+html {
+  scroll-behavior: auto;
+}
+body {
+  background: var(--ground);
+  overflow-x: clip;
+}
+#film,
+#controls,
+.credits {
+  color: var(--ink);
+  font:
+    17px / 1.55 Archivo,
+    system-ui,
+    sans-serif;
+}
+.site-nav {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 3;
+}
+/* --nav is the height the fixed site navigation covers. */
+#stage {
+  position: fixed;
+  left: 0;
+  top: var(--nav, 0px);
+  width: 100%;
+  height: calc(100% - var(--nav, 0px));
+  display: block;
+}
+#film {
+  position: relative;
+  pointer-events: none;
+}
+/* A caption sticks for its scene's --dwell, measured in ordinary scenes. */
+section {
+  height: calc((1 + var(--dwell, 0)) * 170vh);
+  padding-top: calc(50vh + var(--nav, 0px) / 2);
+}
+section::after {
+  content: "";
+  display: block;
+  height: calc(var(--dwell, 0) * 170vh);
+}
+section:last-child {
+  height: 100vh;
+}
+section .card {
+  position: sticky;
+  top: calc(50vh + var(--nav, 0px) / 2);
+  transform: translateY(-50%);
+}
+.card {
+  pointer-events: auto;
+  width: min(400px, calc(100vw - 32px));
+  margin-left: max(4vw, 16px);
+  padding: 24px 26px;
+  background: #fff;
+  border-radius: 4px;
+  box-shadow: 0 18px 40px -18px rgb(20 30 30 / 0.45);
+}
+#film h1,
+#film h2 {
+  margin: 0 0 12px;
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+#film h1 {
+  font-size: 46px;
+}
+#film h2 {
+  font-size: 30px;
+}
+#film p {
+  margin: 0 0 12px;
+}
+#film .card > :last-child {
+  margin-bottom: 0;
+}
+#film code {
+  white-space: nowrap;
+  font:
+    500 0.9em "JetBrains Mono",
+    monospace;
+}
+#film .hint {
+  font-size: 15px;
+  color: #565d5e;
+}
+#film .formula {
+  font-size: 24px;
+  text-align: center;
+  font-family: "STIX Two Math", "Cambria Math", serif;
+}
+.proved {
+  color: var(--good);
+}
+.unknown {
+  color: var(--unsure);
+}
+#film a {
+  color: var(--two);
+}
+#film button,
+#controls button {
+  font:
+    700 16px Archivo,
+    system-ui,
+    sans-serif;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--ink);
+  color: #fff;
+  cursor: pointer;
+}
+#film button:hover,
+#controls button:hover {
+  background: #34393b;
+}
+#film :focus-visible,
+#controls :focus-visible {
+  outline: 3px solid var(--two);
+  outline-offset: 3px;
+}
+#film .state {
+  min-height: 1.5em;
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  background: #eef0f0;
+  border-radius: 3px;
+  font:
+    500 14px / 1.5 "JetBrains Mono",
+    monospace;
+  white-space: pre-wrap;
+}
+#obligations {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+#obligations li {
+  display: grid;
+  grid-template-columns: 66px 1fr;
+  padding: 6px 10px;
+  line-height: 1.35;
+  border-radius: 3px;
+  color: #565d5e;
+  transition:
+    background 0.2s,
+    color 0.2s;
+}
+#obligations .now {
+  background: var(--ink);
+  color: #fff;
+}
+#obligations .done b {
+  color: var(--good);
+}
+.card.wide {
+  width: min(500px, calc(100vw - 32px));
+  max-height: calc(100vh - var(--nav, 0px) - 20px);
+  display: flex;
+  flex-direction: column;
+  padding: 18px 20px;
+  margin-left: max(2vw, 16px);
+}
+#film .wide h2 {
+  font-size: 26px;
+  margin-bottom: 8px;
+}
+#film .wide p {
+  margin-bottom: 8px;
+  font-size: 15px;
+  line-height: 1.4;
+}
+.equations {
+  position: relative;
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  font:
+    500 11.5px / 1.6 "JetBrains Mono",
+    monospace;
+}
+#film .equations h3 {
+  margin: 5px 0 1px;
+  font:
+    700 12px / 1.4 Archivo,
+    system-ui,
+    sans-serif;
+}
+.equations .two {
+  color: var(--two);
+}
+.equations .one {
+  color: var(--one);
+}
+.equations div {
+  display: grid;
+  grid-template-columns: 22px 1fr auto;
+  gap: 4px;
+  padding: 0 6px 0 2px;
+  border-radius: 2px;
+  white-space: nowrap;
+}
+.equations .side {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.equations .count {
+  color: #6b7375;
+  text-align: right;
+}
+.equations .value {
+  font-weight: 700;
+}
+.equations .unwritten {
+  visibility: hidden;
+}
+.equations .busy {
+  background: #c99bea;
+}
+.equations .waiting {
+  background: #efe3f9;
+}
+.equations .stale {
+  background: #ffc48c;
+}
+.equations .stable .value {
+  color: var(--good);
+}
+.solve {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin-top: 8px;
+}
+#film .solve button {
+  min-height: 36px;
+  padding: 0 12px;
+  font-size: 14px;
+}
+#solve-play {
+  min-width: 74px;
+}
+.solve input {
+  flex: 1;
+  accent-color: #7a2fb5;
+}
+#film .wide .state {
+  min-height: 3.6em;
+  margin: 0 0 6px;
+  padding: 7px 12px;
+}
+.next {
+  font-weight: 700;
+}
+#controls {
+  position: fixed;
+  right: max(20px, env(safe-area-inset-right));
+  bottom: 20px;
+  display: flex;
+  gap: 6px;
+  z-index: 2;
+}
+.credits {
+  position: relative;
+  padding: 14px max(4vw, 16px) 80px;
+  background: var(--ink);
+  color: #dfe3e3;
+  font-size: 14px;
+}
+@media (max-width: 800px) {
+  .card {
+    padding: 18px;
+    margin-inline: 16px;
+  }
+  section {
+    padding-top: calc(100vh - 80px);
+  }
+  section .card {
+    top: calc(100vh - 80px);
+    transform: translateY(-100%);
+  }
+  #obligations li {
+    padding: 3px 8px;
+  }
+  .card.wide {
+    margin-inline: 16px;
+    max-height: 54vh;
+    padding: 14px;
+  }
+  #film .wide p {
+    font-size: 14px;
+  }
+  #film h1 {
+    font-size: 36px;
+  }
+  #film h2 {
+    font-size: 24px;
+  }
+  #film {
+    font-size: 16px;
+    line-height: 1.45;
+  }
+  .site-nav {
+    position: absolute;
+  }
+  #controls {
+    bottom: 14px;
+  }
+}
+
+#stage[hidden] {
+  display: none;
+}
