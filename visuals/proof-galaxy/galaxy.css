@@ -1,0 +1,47 @@
+:root { color-scheme: dark; --sky: #0b0a0d; --panel: #17151bf0; --ink: #f2efe9; --soft: #b3adb5; --line: #3a363f; --root: #ffe9b8; }
+* { box-sizing: border-box; min-width: 0; }
+html, body { height: 100%; margin: 0; overflow: hidden; }
+body { background: var(--sky); color: var(--ink); font: 16px/1.5 "Instrument Sans", system-ui, sans-serif; }
+#sky { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; outline: none; }
+#sky.dragging { cursor: grabbing; }
+#sky.pointing { cursor: pointer; }
+#labels { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+#labels span { position: absolute; left: 0; top: 0; white-space: nowrap; text-shadow: 0 0 6px var(--sky), 0 0 12px var(--sky); }
+#labels .region { font: 600 21px/1 Spectral, Georgia, serif; }
+#labels .landmark { font-size: 14px; padding-left: 12px; color: var(--ink); }
+#hover { position: fixed; left: 0; top: 0; z-index: 3; max-width: 320px; padding: 6px 10px; background: var(--ink); color: #17151b; border-radius: 3px; font-size: 14px; overflow-wrap: anywhere; pointer-events: none; }
+#panel { position: fixed; left: 16px; top: 16px; bottom: 16px; width: 360px; padding: 22px; overflow-y: auto; background: var(--panel); border-radius: 4px; }
+h1 { margin: 0 0 8px; font: 600 38px/1.05 Spectral, Georgia, serif; }
+h2 { margin: 0 0 4px; font: 600 23px/1.15 Spectral, Georgia, serif; }
+h3 { margin: 22px 0 6px; font-size: 15px; color: var(--soft); font-weight: 500; }
+p { margin: 0 0 12px; }
+label { display: block; margin-bottom: 4px; font-size: 15px; color: var(--soft); }
+input { width: 100%; min-height: 44px; padding: 0 12px; font: 16px "Instrument Sans", system-ui, sans-serif; color: var(--ink); background: #0b0a0d; border: 1px solid var(--line); border-radius: 3px; }
+ul, ol { margin: 0; padding: 0; list-style: none; }
+li button { display: block; width: 100%; min-height: 36px; padding: 6px 8px; border: 0; border-radius: 3px; background: none; color: var(--ink); font: inherit; font-size: 15px; line-height: 1.3; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+li button:hover, li button[aria-current=true] { background: #332f39; }
+li small { display: block; color: var(--soft); font-size: 13px; }
+#results { max-height: 260px; overflow-y: auto; margin-top: 4px; background: #0b0a0d; }
+#results p { padding: 8px 12px; margin: 0; }
+#fact { margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--line); }
+#fact-name { overflow-wrap: anywhere; font-size: 15px; color: var(--soft); margin-bottom: 4px; }
+#fact-where { font-size: 15px; }
+#fact-count { font-size: 17px; }
+.modes { display: flex; gap: 6px; margin-bottom: 12px; }
+.modes button, #reset { min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 3px; background: #0b0a0d; color: var(--ink); font: 500 15px "Instrument Sans", system-ui, sans-serif; cursor: pointer; }
+.modes button { flex: 1; }
+.modes button[aria-pressed=true] { background: var(--root); color: #17151b; border-color: var(--root); }
+#reset { position: fixed; right: 16px; bottom: 16px; }
+summary { padding: 8px 0; font-size: 15px; cursor: pointer; }
+#direct { max-height: 240px; overflow-y: auto; }
+#legend i { display: inline-block; width: 11px; height: 11px; margin-right: 10px; border-radius: 50%; }
+#legend small { display: inline; margin-left: 6px; }
+.fine { margin-top: 20px; font-size: 14px; color: var(--soft); }
+a { color: var(--root); }
+:focus-visible { outline: 2px solid var(--root); outline-offset: 2px; }
+@media (max-width: 800px) {
+  #panel { left: 0; right: 0; top: auto; bottom: 0; width: auto; height: 46%; border-radius: 0; padding: 16px; }
+  h1 { font-size: 30px; }
+  #reset { bottom: auto; top: 12px; right: 12px; }
+  #labels .region { font-size: 16px; }
+}

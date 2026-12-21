@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The shape of soundness</title>
+<meta name="claude:search" content="A scroll-driven 3D film of one small program being analyzed by Voblint. Code turns into a graph, a run rolls through it as a marble, and glass boxes show what the analyzer claims. The last scene lets you break a rule and watch a marble escape. An animated explainer of abstract interpretation and soundness.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="film.css">
+</head>
+<body>
+<canvas id="stage" aria-hidden="true"></canvas>
+<main id="film">
+  <section><div class="card first">
+    <h1>The shape of soundness</h1>
+    <p>How can a tool say something true about every run of a program without running it? Scroll to follow one ten-line program through Voblint, a static analyzer proved sound in Isabelle/HOL.</p>
+    <p class="hint">Scroll, use the ← → keys, or press Play.</p>
+  </div></section>
+  <section><div class="card">
+    <h2>The code becomes a graph</h2>
+    <p>Voblint compiles the program into a control-flow graph with one tile per program point. <code>main</code> is on the left and <code>bump</code> on the right.</p>
+    <p>A proof shows that whatever the source program does, the graph can do too. So it is enough to analyze the graph.</p>
+  </div></section>
+  <section><div class="card">
+    <h2>A run is a marble</h2>
+    <p>Each tile now carries a number line per variable. The yellow marble is one execution. It enters <code>bump</code> twice and leaves dark marbles behind: the values the variables really had there.</p>
+    <p>At the start, <code>a</code> and <code>b</code> can hold anything, so several marbles stand in for all the possible values.</p>
+  </div></section>
+  <section><div class="card">
+    <h2>The analyzer draws boxes</h2>
+    <p>Voblint never sees the marbles. It computes one interval per variable, drawn here as glass. Everything inside the glass is considered possible.</p>
+    <p>Both calls share one copy of <code>bump</code>. The argument 5 and then 4 makes the lower bound drop, and widening pushes it to −∞. The boxes are correct but too big: both checks stay <b class="unknown">UNKNOWN</b>.</p>
+  </div></section>
+  <section><div class="card">
+    <h2>One floor per calling context</h2>
+    <p>With entry-state contexts, <code>bump</code> splits into one copy per argument. On the lower floor <code>n</code> is 5, on the upper floor it is 4.</p>
+    <p>Each box shrinks to a single value, and both checks become <b class="proved">PROVED</b>. But why should we believe a box?</p>
+  </div></section>
+  <section><div class="card">
+    <h2>Traces remember how a call began</h2>
+    <p>To say which marbles a floor must hold, the proof regroups the run by call. Each activation trace keeps one call’s path, the values it started with, and its caller.</p>
+    <p>The entry value picks the floor. A plain graph state could not: once a parameter is overwritten, its first value is gone. The analyzer never builds these traces. They exist only in the proof.</p>
+  </div></section>
+  <section><div class="card">
+    <h2>No marble outside its glass</h2>
+    <p>This is soundness. For every program point <i>v</i> and context <i>c</i>, the stores that traces reach lie inside the box:</p>
+    <p class="formula">𝒜(v, c) ⊆ γ(σ(v, c))</p>
+    <p>A box may be larger than needed, which costs precision. It may never be too small.</p>
+  </div></section>
+  <section><div class="card">
+    <h2>So the verdict holds</h2>
+    <p>Every value of <code>a</code> at the first check lies in [6, 6], so <code>a == 6</code> holds whenever a run gets there. Isabelle checks this argument once, for every program and every configuration.</p>
+    <p>It covers finite runs, whenever the analyzer returns a report. That it always finishes is not proved.</p>
+  </div></section>
+  <section><div class="card">
+    <h2>Now break one rule</h2>
+    <p>Take <code>c % 2</code> where <code>c</code> is −5 or −7. In C the remainder truncates toward zero, so the result is −1. Voblint’s box sits there, and it reports <code>c % 2 == 1</code> as <b class="refuted">REFUTED</b>.</p>
+    <button id="break" type="button" aria-pressed="false">Break the remainder rule</button>
+    <p id="broken-note">Goblint once had this bug (<a href="https://github.com/goblint/analyzer/issues/1156">issue 1156</a>). Press the button to simulate it.</p>
+    <p><a class="next" href="../proof-galaxy/index.html">See everything the proof rests on: the proof galaxy</a></p>
+  </div></section>
+</main>
+<nav id="controls" aria-label="Film controls">
+  <button id="prev" type="button" aria-label="Previous scene">←</button>
+  <button id="play" type="button">Play</button>
+  <button id="next" type="button" aria-label="Next scene">→</button>
+</nav>
+<footer>Boxes and verdicts come from Voblint’s output on this program. The marbles show its execution, and the broken rule is a simulation. The unreachable point pp1 in <code>bump</code> is left out.</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="data.js"></script>
+<script src="film.js"></script>
+</body>
+</html>
