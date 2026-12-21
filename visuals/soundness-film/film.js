@@ -1,8 +1,9 @@
-// Every object's pose is a pure function of the film time T, which follows the
-// scroll position: scene i is at rest at T = i. Only the looping run and the
-// broken rule depend on the clock.
+// Every object's pose is a pure function of the scroll position. Scene i is at
+// rest at film time T = i. A scene with a --dwell stays at rest for that long
+// while its own progress inner[i] runs from 0 to 1. Only the looping run and
+// the chewing solver depend on the clock.
 (async () => {
-  const COLOR = { main: 0x3c4446, five: 0x1f5fd0, four: 0xd9480f, run: 0xffc400, value: 0x17191a, tile: 0xffffff, ground: 0xe4e7e6, good: 0x14733b, bad: 0xc3161c, unsure: 0x8a5a00 };
+  const COLOR = { main: 0x3c4446, five: 0x1f5fd0, four: 0xd9480f, run: 0xffc400, value: 0x17191a, tile: 0xffffff, ground: 0xe4e7e6, good: 0x14733b, bad: 0xc3161c, unsure: 0x8a5a00, solver: 0x7a2fb5 };
   // Lighting happens in linear space; the palette is written in sRGB.
   const tint = (hex) => new THREE.Color(hex).convertSRGBToLinear();
   const css = (n) => "#" + n.toString(16).padStart(6, "0");
@@ -79,6 +80,8 @@
     mesh.fade = (o) => { mesh.material.opacity = o; mesh.visible = o > 0.01; };
     return mesh;
   };
+  const facing = [];
+  const billboard = (object) => { facing.push(object); return object; };
   const flat = (mesh) => { mesh.rotation.x = -Math.PI / 2; return mesh; };
 
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 300), new THREE.ShadowMaterial({ opacity: 0.2 }));
@@ -134,7 +137,7 @@
     });
     group.position.copy(position);
     scene.add(group);
-    return (nodes[key] = { group, rows, point, color, home: position.clone() });
+    return (nodes[key] = { group, slab, rows, point, color, home: position.clone() });
   };
   mainPoints.forEach((p, i) => addNode("main/" + p, p, COLOR.main, V(-5.4, 0, -6.6 + i * 2.2), ["a", "b"], stateOf("merged", "main", p), stateOf("split", "main", p)));
   bumpPoints.forEach((p, i) => {
@@ -177,15 +180,40 @@
   const at = (key, lift = 0) => nodes[key].home.clone().add(V(0, lift, 0));
   const callWire = (from, to, color) => wire([from.clone().add(V(3.65, 0, 0)), from.clone().add(V(4.4, 0.25, 0)), to.clone().add(V(-4.5, 0.25, 0)), to.clone().add(V(-3.95, 0, 0))], color);
   const returnWire = (from, to, color) => wire([from.clone().add(V(-3.7, 0, 0.2)), from.clone().add(V(-4.5, 0.1, 0.2)), to.clone().add(V(4.4, 0.1, -0.25)), to.clone().add(V(3.95, 0, -0.25))], color);
-  const wires = { always: [], merged: [], split: [] };
-  mainPoints.slice(1).forEach((p, i) => wires.always.push(down(at("main/" + mainPoints[i]), at("main/" + p), COLOR.main, i === 1 || i === 2)));
-  bumpPoints.slice(1).forEach((p, i) => {
-    wires.always.push(down(at("five/" + bumpPoints[i]), at("five/" + p), COLOR.five));
-    wires.split.push(down(at("four/" + bumpPoints[i], FLOOR), at("four/" + p, FLOOR), COLOR.four));
+  const wires = { main: [], five: [], merged: [], four: [] };
+  // Each edge doubles as one inequality for the point it leads to.
+  const chips = [];
+  const connect = (owner, target, mesh, middle) => {
+    wires[owner].push(mesh);
+    if (owner === "merged") return;
+    const chip = billboard(text("⊒", { height: 0.5, fill: "#ffffff", pad: 6 }));
+    chip.position.copy(middle).add(V(0, 0.4, 0));
+    chip.renderOrder = 3;
+    scene.add(chip);
+    chips.push({ chip, owner, target });
+  };
+  const between = (a, b) => a.clone().lerp(b, 0.5);
+  mainPoints.slice(1).forEach((p, i) => {
+    const a = at("main/" + mainPoints[i]), b = at("main/" + p), crossesCall = i === 1 || i === 2;
+    const mesh = down(a, b, COLOR.main, crossesCall);
+    if (crossesCall) wires.main.push(mesh);
+    else connect("main", "main/" + p, mesh, between(a, b));
   });
-  wires.always.push(callWire(at("main/pp2"), at("five/entry_bump"), COLOR.five), returnWire(at("five/exit_bump"), at("main/pp3"), COLOR.five));
-  wires.merged.push(callWire(at("main/pp3"), at("five/entry_bump"), COLOR.four), returnWire(at("five/exit_bump"), at("main/pp4"), COLOR.four));
-  wires.split.push(callWire(at("main/pp3"), at("four/entry_bump", FLOOR), COLOR.four), returnWire(at("four/exit_bump", FLOOR), at("main/pp4"), COLOR.four));
+  bumpPoints.slice(1).forEach((p, i) => {
+    for (const [who, lift] of [["five", 0], ["four", FLOOR]]) {
+      const a = at(`${who}/${bumpPoints[i]}`, lift), b = at(`${who}/${p}`, lift);
+      connect(who, `${who}/${p}`, down(a, b, COLOR[who]), between(a, b));
+    }
+  });
+  const connectCall = (owner, callee, lift, from, cont) => {
+    const call = at(from), entry = at(callee + "/entry_bump", lift), exit = at(callee + "/exit_bump", lift), back = at(cont);
+    const color = owner === "five" ? COLOR.five : COLOR.four;
+    connect(owner, callee + "/entry_bump", callWire(call, entry, color), between(call, entry));
+    connect(owner, cont, returnWire(exit, back, color), between(exit, back));
+  };
+  connectCall("five", "five", 0, "main/pp2", "main/pp3");
+  connectCall("merged", "five", 0, "main/pp3", "main/pp4");
+  connectCall("four", "four", FLOOR, "main/pp3", "main/pp4");
 
   // ---------------------------------------------------------------- the run
   const run = [
@@ -224,7 +252,7 @@
     const i = Math.min(Math.floor(p), run.length - 2);
     const spot = (k) => {
       const key = split ? run[k][0] : run[k][0].replace("four/", "five/");
-      return nodes[key].group.position.clone().add(V(-1.3, 0.62, 0));
+      return nodes[key].group.position.clone().add(V(-0.8, 0.47, 0));
     };
     const f = ease(p - i);
     runner.position.lerpVectors(spot(i), spot(i + 1), f);
@@ -245,47 +273,173 @@
     return { mesh, home, end: key && nodes[key].home.clone().add(V(1.45, 0.2, 0)) };
   });
 
-  // ---------------------------------------------------------------- traces
-  const WALL = 15;
-  const activation = { main: COLOR.main, five: COLOR.five, four: COLOR.four };
-  const cards = run.map(([key, , store], i) => {
-    const who = key.split("/")[0];
-    const group = new THREE.Group();
-    const back = box(1.72, 1.02, 0.14, solid(0xffffff));
-    const strip = box(1.72, 0.1, 0.16, solid(activation[who]));
-    strip.position.y = 0.5;
-    const name = text(key.split("/")[1], { height: 0.24, color: css(activation[who]) });
-    const value = text(store, { height: 0.24 });
-    name.position.set(0, 0.17, 0.08);
-    value.position.set(0, -0.2, 0.08);
-    group.add(back, strip, name, value);
-    scene.add(group);
-    const row = Object.keys(activation).indexOf(who);
-    const place = run.slice(0, i).filter(([k]) => k.startsWith(who)).length;
-    const end = row ? V((row === 1 ? -3.4 : 3.4) + (place - 1) * 1.95, WALL - 1.6, 0.3) : V((place - 3) * 1.95, WALL + 1.7, 0.3);
-    return { group, key, end };
+  // ---------------------------------------------------------------- the trace
+  // The run as one term, on a wall behind the graph. Each path hangs in a
+  // column in run order; the terms that own the paths grow above them.
+  const wall = new THREE.Group();
+  wall.position.set(0, 2.4, -8.6);
+  wall.rotation.x = -0.5;
+  scene.add(wall);
+  wall.updateMatrixWorld();
+  const columns = [-8.6, -4.6, -0.6, 3.4, 7.6], ROW = 0.74;
+  const TERMS = [
+    { name: "Root t₀", who: "main", x: -8.6, y: 1.7, kids: [], steps: [0, 1] },
+    { name: "Call t₁  n = 5", who: "five", x: -4.6, y: 2.7, kids: [0], steps: [2, 3, 4] },
+    { name: "Resume t₂", who: "main", x: -1.6, y: 4.5, kids: [0, 1], steps: [5] },
+    { name: "Call t₃  n = 4", who: "four", x: 3.4, y: 5.6, kids: [2], steps: [6, 7, 8] },
+    { name: "Resume t₄", who: "main", x: 6.4, y: 7.4, kids: [2, 3], steps: [9, 10, 11, 12] },
+  ];
+  const link = (from, to, color) => {
+    const way = to.clone().sub(from), length = way.length();
+    const geometry = new THREE.CylinderGeometry(0.05, 0.05, 1, 8);
+    geometry.translate(0, 0.5, 0);
+    const mesh = new THREE.Mesh(geometry, solid(color));
+    mesh.position.copy(from);
+    mesh.quaternion.setFromUnitVectors(V(0, 1, 0), way.normalize());
+    mesh.grow = (o) => { mesh.scale.set(1, Math.max(0.001, length * o), 1); mesh.visible = o > 0.01; };
+    wall.add(mesh);
+    return mesh;
+  };
+  const terms = TERMS.map(({ name, who, x, y, kids, steps }, i) => {
+    const place = V(x, y, 0);
+    const card = text(name, { height: 0.85, color: "#ffffff", fill: css(COLOR[who]), pad: 16 });
+    card.position.set(x, y, 0.2);
+    wall.add(card);
+    const links = kids.map((k) => link(place, V(TERMS[k].x, TERMS[k].y, 0), 0x7d8789));
+    links.push(link(place, V(columns[i], 0.2, 0), COLOR[who]));
+    const leaves = steps.map((step, k) => {
+      const [key, , store] = run[step];
+      const shown = store === "start" ? "" : " " + store.replaceAll(" ", "").replace(",", " ").replace("returns", "→");
+      const leaf = text(key.split("/")[1] + shown, { height: 0.52, color: css(COLOR[who]), fill: "#ffffff", pad: 8 });
+      wall.add(leaf);
+      const start = wall.worldToLocal(nodes[key.replace("four/", "five/")].home.clone().add(V(-1.3, 0.9, 0)));
+      return { leaf, step, start, end: V(columns[i], -k * ROW, 0.2) };
+    });
+    return { card, links, leaves, born: steps[0] };
   });
-  const shells = [
-    { x: 0, y: 0, w: 14.6, h: 7, color: COLOR.main, label: "main" },
-    { x: -3.4, y: -1.7, w: 6.2, h: 2.4, color: COLOR.five, label: "bump, entered with n = 5" },
-    { x: 3.4, y: -1.7, w: 6.2, h: 2.4, color: COLOR.four, label: "bump, entered with n = 4" },
-  ].map((s, i) => {
-    const shell = glass(s.color);
-    shell.scale.set(s.w, s.h, i ? 0.9 : 1.6);
-    shell.position.set(s.x, WALL + s.y, 0.2);
-    const label = text(s.label, { height: i ? 0.42 : 0.6, color: css(s.color), font: "800 64px Archivo, sans-serif" });
-    label.position.set(s.x - s.w / 2 + 0.2 + label.width / 2, WALL + s.y + (i ? -s.h / 2 + 0.3 : s.h / 2 - 0.45), i ? 0.75 : 1.05);
-    scene.add(shell, label);
-    return { shell, label };
-  });
+  const traceState = document.getElementById("trace-state");
+  const stackAt = (step) => (step >= 2 && step <= 4 ? "return to pp3" : step >= 6 && step <= 8 ? "return to pp4" : "empty");
 
-  // Each call hangs between the caller's steps before and after it.
-  const threads = [[1, 0], [2, 0], [2, 1], [3, 1]].map(([step, call], i) => {
-    const color = call ? COLOR.four : COLOR.five;
-    const top = V((step - 3) * 1.95 + (i % 2 ? 0.25 : -0.25), WALL + 1.15, 0.3);
-    const low = V((call ? 3.4 : -3.4) + (i % 2 ? 1.95 : -1.95), WALL - 0.5, 0.3);
-    return i % 2 ? wire([low, top], color, 0.035) : wire([top, low], color, 0.035);
+  // ---------------------------------------------------------------- the obligations
+  // World position of a value on a variable's number line.
+  const laneSpot = (key, name, value) => {
+    const row = nodes[key].rows.find((x) => x.name === name);
+    return nodes[key].home.clone().add(V(laneX(value), 0.37 + (key.startsWith("four/") ? FLOOR : 0), row.z));
+  };
+  const traveller = (from, to, color = COLOR.value, radius = 0.2, lift = 1.8) => {
+    const marble = ball(radius, color);
+    scene.add(marble);
+    return (u, o) => {
+      marble.position.lerpVectors(from, to, u);
+      marble.position.y += Math.sin(Math.PI * u) * lift;
+      marble.scale.setScalar(Math.max(0.001, o));
+      marble.visible = o > 0.01;
+    };
+  };
+  const above = (key, dx, dy, dz = 0) => nodes[key].home.clone().add(V(dx, dy + (key.startsWith("four/") ? FLOOR : 0), dz));
+  const OTHER = 2.3;
+  const duties = [
+    {
+      equation: "σ(entry_main) ⊒ init", sign: above("main/entry_main", 1.4, 2.6),
+      boxes: ["main/entry_main"], from: null,
+      movers: ["a", "b"].flatMap((name) => ANY.map((v) => { const end = laneSpot("main/entry_main", name, v); return traveller(end.clone().add(V(0, 3.4, 0)), end, 0x7d8789, 0.13, 0); })),
+    },
+    {
+      equation: "σ(exit, 5) ⊒ step(σ(pp0, 5))", sign: above("five/entry_bump", 0, 1.6, -0.8),
+      boxes: ["five/exit_bump"], from: "five/pp0",
+      movers: [traveller(laneSpot("five/pp0", "n", 5), laneSpot("five/exit_bump", "n", 5))],
+    },
+    {
+      equation: "σ(entry, 5) ⊒ enter(σ(pp2))", sign: V(1, 4.2, -5),
+      boxes: ["five/entry_bump"], from: "main/pp2",
+      movers: [traveller(above("main/pp2", 3.3, 0.37), laneSpot("five/entry_bump", "n", 5))],
+    },
+    {
+      equation: "σ(pp3) ⊒ combine(σ(pp2), σ(exit, 5))", sign: V(1, 4.2, -5),
+      boxes: ["main/pp3"], from: "main/pp2",
+      movers: [traveller(laneSpot("main/pp2", "b", OTHER), laneSpot("main/pp3", "b", OTHER)), traveller(laneSpot("five/exit_bump", "n", 5), laneSpot("main/pp3", "a", 6), COLOR.five)],
+    },
+    {
+      equation: "every call gets a context", sign: above("four/entry_bump", 0, 2.4),
+      boxes: ["four/entry_bump"], from: "main/pp3",
+      movers: [],
+    },
+  ];
+  for (const duty of duties) {
+    duty.banner = billboard(text(duty.equation, { height: 0.62, color: "#ffffff", fill: css(COLOR.value), pad: 18 }));
+    duty.banner.position.copy(duty.sign);
+    duty.banner.renderOrder = 5;
+    scene.add(duty.banner);
+  }
+  // The call waits in mid-air until a context, and so a floor, exists for it.
+  const caller = ball(0.24, COLOR.four), question = billboard(text("which floor?", { height: 0.6, color: css(COLOR.four), fill: "#ffffff", pad: 12 }));
+  const waiting = V(1.6, 4.2, -1.8);
+  scene.add(caller, question);
+  const dutyItems = [...document.querySelectorAll("#obligations li")];
+
+  // ---------------------------------------------------------------- the solver
+  const unknownKey = ([point, context]) => (context === "[5,5]" ? "five/" : context === "[4,4]" ? "four/" : "main/") + point;
+  const solve = FILM.solve.map((s) => {
+    const key = unknownKey(s.ask ?? s.set ?? [s.from[0], s.from[1]]);
+    return { ...s, key, floor: s.seed && (s.seed[1] === "[5,5]" ? "five" : "four") };
   });
+  const setAt = {}, askedAt = { "main/exit_main": -1 }, seedAt = {};
+  solve.forEach((s, i) => {
+    if (s.set) setAt[s.key] = i;
+    if (s.ask) askedAt[s.key] = i;
+    if (s.seed) seedAt[s.floor] = i;
+  });
+  const describe = (key, value) => (key.startsWith("main/") ? ["a", "b"] : key.endsWith("exit_bump") ? ["#ret"] : ["n"]).map((x) => `${x.replace("#", "")}=${value[x]}`).join(" ");
+  // A small Hasse diagram over each point. The bead sits at the point's value.
+  const DIAMOND = { bottom: [0, 0], middle: [[-0.5, 0.65], [0, 0.65], [0.5, 0.65]], top: [0, 1.3] };
+  for (const [key, node] of Object.entries(nodes)) {
+    const value = solve[setAt[key]].value;
+    const tops = Object.keys(value).filter((x) => (key.startsWith("main/") ? "ab" : "n").includes(x) && value[x] === "⊤").length;
+    const height = key.startsWith("main/") ? [0.65, 0.98, 1.3][tops] : 0.65;
+    const group = billboard(new THREE.Group());
+    const lines = DIAMOND.middle.flatMap(([x, y]) => [V(...DIAMOND.bottom, 0), V(x, y, 0), V(x, y, 0), V(...DIAMOND.top, 0)]);
+    const frameLines = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(lines), new THREE.LineBasicMaterial({ color: tint(0x5b6466) }));
+    group.add(frameLines);
+    for (const [x, y] of [DIAMOND.bottom, ...DIAMOND.middle, DIAMOND.top]) {
+      const dot = ball(0.06, 0x5b6466);
+      dot.position.set(x, y, 0);
+      group.add(dot);
+    }
+    const bead = ball(0.16, node.color);
+    const empty = text("⊥", { height: 0.62, fill: "#ffffff", pad: 4 });
+    const full = text(describe(key, value), { height: 0.44, color: css(node.color), fill: "#ffffff", pad: 8 });
+    full.position.set(0.7 + full.width / 2, 0.5, 0);
+    empty.position.set(1.0, 0.5, 0);
+    group.add(bead, empty, full);
+    group.position.set(1.0, 0.4, 0);
+    node.group.add(group);
+    node.lattice = { group, bead, empty, full, height };
+  }
+  const eater = new THREE.Group();
+  const jaws = [1, -1].map((side) => {
+    const jaw = new THREE.Mesh(new THREE.SphereGeometry(0.5, 28, 16, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: tint(COLOR.solver), roughness: 0.3, side: THREE.DoubleSide }));
+    if (side < 0) jaw.scale.y = -1;
+    jaw.castShadow = true;
+    const hinge = new THREE.Group();
+    hinge.add(jaw);
+    eater.add(hinge);
+    return hinge;
+  });
+  const eye = ball(0.075, 0xffffff);
+  eye.position.set(0.02, 0.26, 0.42);
+  jaws[0].add(eye);
+  scene.add(eater);
+  const seedToken = ball(0.24, COLOR.solver);
+  scene.add(seedToken);
+  const eaterSpot = (key) => nodes[key].home.clone().add(V(-0.35, 0.8 + (key.startsWith("four/") ? FLOOR : 0), 0));
+  const solverState = document.getElementById("solver-state");
+  const pointName = (key) => key.split("/")[1] + (key.startsWith("five/") ? ", n = 5" : key.startsWith("four/") ? ", n = 4" : "");
+  const narrate = (s) => {
+    if (!s) return "Every point starts at ⊥. The question is exit_main.";
+    if (s.ask) return `${pointName(unknownKey(s.from))} asks ${pointName(s.key)}`;
+    if (s.seed) return `the call opens the context n = ${s.floor === "five" ? 5 : 4}`;
+    return `${pointName(s.key)} := ${describe(s.key, s.value)}`;
+  };
 
   // ---------------------------------------------------------------- verdicts
   const VERDICT = { PROVED: COLOR.good, REFUTED: COLOR.bad, UNKNOWN: COLOR.unsure };
@@ -307,92 +461,38 @@
     return s;
   }));
 
-  // ---------------------------------------------------------------- the remainder
-  const FAR = 70;
-  const lab = new THREE.Group();
-  lab.position.set(FAR, 0, 0);
-  scene.add(lab);
-  const bigRail = (lo, hi, y, unit, title) => {
-    const width = (hi - lo) * unit + 1.6;
-    const base = box(width, 0.3, 1.6, solid(COLOR.tile));
-    base.position.y = y;
-    lab.add(base);
-    const x = (v) => (v - (lo + hi) / 2) * unit;
-    for (let v = lo; v <= hi; v++) {
-      const tick = box(0.05, 0.04, 0.5, solid(0x9aa4a4));
-      tick.position.set(x(v), y + 0.17, 0);
-      const number = text(String(v).replace("-", "−"), { height: 0.36, color: "#17191a" });
-      number.position.set(x(v), y - 0.36, 0.82);
-      lab.add(tick, number);
-    }
-    const name = text(title, { height: 0.5, color: "#3c4446" });
-    name.position.set(-width / 2 - 0.3 - name.width / 2, y + 0.1, 0.4);
-    lab.add(name);
-    return x;
-  };
-  const inputs = [-5, -7];
-  const xIn = bigRail(-8, 0, 5.6, 0.95, "c");
-  const xOut = bigRail(-3, 3, 0.9, 1.5, "c % 2");
-  const boxIn = glass(COLOR.five), boxOut = glass(COLOR.five);
-  boxIn.scale.set(2 * 0.95 + 0.8, 0.95, 1.2);
-  boxIn.position.set(xIn(-6), 6.25, 0);
-  boxOut.scale.set(1.15, 1.1, 1.3);
-  lab.add(boxIn, boxOut);
-  const drops = inputs.map((c, i) => {
-    const source = ball(0.27, COLOR.value), result = ball(0.27, COLOR.run);
-    source.position.set(xIn(c), 6.03, 0);
-    lab.add(source, result);
-    // JavaScript's remainder truncates toward zero, as C's does.
-    return { from: xIn(c), to: xOut(c % 2) + (i ? 0.22 : -0.22), result };
-  });
-  const refuted = FILM.remainder.find((r) => r.condition === "c % 2 == 1");
-  const soundSign = sign(`${refuted.condition}  ${refuted.verdict}`, VERDICT[refuted.verdict], 0.6);
-  lab.add(soundSign);
-  soundSign.position.set(0, 2.55, -1.2);
-  const falseSign = sign("c % 2 == 1  PROVED", COLOR.good, 0.6);
-  lab.add(falseSign);
-  falseSign.position.copy(soundSign.position);
-  // The false claim breaks in two along a jagged line.
-  const halves = [0, 1].map((side) => {
-    const { width } = falseSign.face, height = falseSign.face.geometry.parameters.height;
-    const jag = [0.06, -0.09, 0.05, -0.07, 0.08], shape = new THREE.Shape();
-    const outer = side ? width / 2 : -width / 2;
-    shape.moveTo(outer, -height / 2);
-    jag.forEach((j, k) => shape.lineTo(j * 1.6, -height / 2 + (height * k) / 4));
-    shape.lineTo(outer, height / 2);
-    const geometry = new THREE.ShapeGeometry(shape);
-    const uv = geometry.attributes.uv, position = geometry.attributes.position;
-    for (let k = 0; k < uv.count; k++) uv.setXY(k, position.getX(k) / width + 0.5, position.getY(k) / height + 0.5);
-    const mesh = new THREE.Mesh(geometry, falseSign.face.material);
-    mesh.position.y = 1.35;
-    falseSign.add(mesh);
-    return mesh;
-  });
-  falseSign.remove(falseSign.face);
-
-  const button = document.getElementById("break"), note = document.getElementById("broken-note");
-  const noteHtml = note.innerHTML;
-  let broken = false, breakage = 0;
-  button.addEventListener("click", () => {
-    broken = !broken;
-    button.setAttribute("aria-pressed", broken);
-    button.textContent = broken ? "Repair the remainder rule" : "Break the remainder rule";
-    if (broken) note.textContent = "Simulated: the box jumps to 1 and the check reads PROVED, while both real results sit outside at −1. The soundness lemma for this rule is false, so in Isabelle the proof would fail right here.";
-    else note.innerHTML = noteHtml;
-  });
-
   // ---------------------------------------------------------------- camera
+  // One entry per scene: keyframes [progress within the scene, camera, target].
+  const close = (key, dx = 0, distance = 1) => {
+    const target = above(key, dx, 0.8);
+    return [target.clone().add(V(0, 9 * distance, 13 * distance)), target];
+  };
   const shots = [
-    [V(0, 5.2, 18.5), V(0, 3.9, 0)],
-    [V(-0.6, 22.5, 14.5), V(-0.4, 0, 0.2)],
-    [V(-3, 20, 17.5), V(-0.4, 0, 0.4)],
-    [V(0, 17.5, 20), V(-0.4, 0.4, 0.2)],
-    [V(7.5, 15.5, 22), V(-0.3, 1.8, -0.4)],
-    [V(2, WALL + 1, 22), V(0, WALL, 0)],
-    [V(12.5, 9, 11), V(5.9, 1.9, -1.2)],
-    [V(-3.5, 13, 20), V(-0.4, 0.9, 0.6)],
-    [V(FAR + 3, 6.2, 19), V(FAR - 0.6, 3.4, 0)],
+    [[0, V(0, 5.2, 18.5), V(0, 3.9, 0)]],
+    [[0, V(-0.6, 22.5, 14.5), V(-0.4, 0, 0.2)]],
+    [[0, V(-3, 20, 17.5), V(-0.4, 0, 0.4)]],
+    [[0, V(-2, 18.5, 22), V(-0.4, 1.4, -3.4)], [1, V(1.6, 18.5, 22.4), V(-0.2, 1.7, -3.4)]],
+    [[0, V(0, 17.5, 20), V(-0.4, 0.4, 0.2)]],
+    [[0, V(6, 16, 22.5), V(-0.9, 1.8, -0.4)]],
+    [
+      [0, V(-1, 17, 21), V(-0.4, 0.6, 0)],
+      ...[
+        [0.04, 0.18, close("main/entry_main", 1.4, 1.05)],
+        [0.24, 0.38, close("five/pp0", 0, 1.1)],
+        [0.44, 0.78, [V(0.6, 14.5, 16.5), V(0.4, 0.9, -1.8)]],
+        [0.84, 1, [V(2.6, 15.5, 20.5), V(0.9, 2.2, -0.4)]],
+      ]
+        .flatMap(([from, to, [eye, target]]) => [[from, eye, target], [to, eye, target]]),
+    ],
+    [[0, V(-4.5, 15.5, 16.5), V(-3.6, 0.9, 0.4)], [0.22, V(-4.5, 15.5, 16.5), V(-3.6, 0.9, 0.4)], [0.36, V(-1, 17.5, 20.5), V(-0.2, 0.9, 0.2)], [0.55, V(-1, 17.5, 20.5), V(-0.2, 0.9, 0.2)], [0.68, V(3, 17.5, 22.5), V(-0.1, 2, 0)]],
+    [[0, V(12.5, 9, 11), V(5.9, 1.9, -1.2)]],
+    [[0, V(-2.5, 14.5, 22.5), V(0.3, 1.1, 0.2)]],
   ];
+  const shotAt = (scene, u) => {
+    const keys = shots[scene], k = Math.max(0, keys.findLastIndex(([v]) => v <= u)), from = keys[k], to = keys[Math.min(k + 1, keys.length - 1)];
+    const f = to === from ? 0 : during(u, from[0], to[0]);
+    return [from[1].clone().lerp(to[1], f), from[2].clone().lerp(to[2], f)];
+  };
   const last = shots.length - 1;
   const pointer = { x: 0, y: 0 };
   addEventListener("pointermove", (e) => { pointer.x = e.clientX / innerWidth - 0.5; pointer.y = e.clientY / innerHeight - 0.5; });
@@ -414,12 +514,30 @@
   resize();
 
   // ---------------------------------------------------------------- one frame
-  const pose = (T, seconds, dt) => {
+  let heading = V(0, 0, -1);
+  const TRACE = 3, DUTIES = 6, SOLVER = 7;
+  const setText = (element, string) => { if (element.textContent !== string) element.textContent = string; };
+  const pose = ({ T, inner }, seconds) => {
     const drawn = during(T, 0.12, 0.6);
-    const split = during(T, 3.3, 4);
-    const wall = during(T, 4.3, 5) * (1 - during(T, 5.35, 5.95));
-    const boxes = during(T, 2.35, 3) * (1 - 0.85 * wall);
+    const split = during(T, 4.3, 5);
+    const boxes = during(T, 3.35, 4) * (1 - during(T, 5.35, 5.75)) + during(T, 7.45, 7.9);
+    const runFades = 1 - during(T, 2.25, 2.6);
+    const traceStep = mix(-0.6, run.length - 0.3, inner[TRACE]);
     const firstRun = clamp((T - 1.2) / 0.75) * (run.length - 1);
+    const visited = (step) => (T < 2.9 ? (T > 1.2 ? during(firstRun, step - 0.3, step) : 0) * runFades : during(traceStep, step - 0.3, step));
+    // The analyzer never sees the run, so the marbles leave while it works.
+    const concrete = 1 - during(T, 5.35, 5.6) + during(T, 7.5, 7.9);
+    const duty = inner[DUTIES] * duties.length;
+    const total = duty - 4;
+    const solving = mix(-0.6, solve.length, inner[SOLVER]);
+    const seeded = (floor) => during(solving, seedAt[floor] + 0.2, seedAt[floor] + 0.9);
+    const presence = {
+      main: 1,
+      five: T < 6.5 ? 1 : Math.max(1 - during(T, 6.5, 6.8), seeded("five")),
+      four: T < 5.4 ? during(T, 4.3, 4.5) : T < 6.5 ? Math.max(1 - during(T, 5.4, 5.7), during(total, 0.45, 0.65)) : Math.max(1 - during(T, 6.5, 6.8), seeded("four")),
+    };
+    const dutyFade = during(T, 5.8, 6) * (1 - during(T, 6.2, 6.5));
+    const lattices = during(T, 6.6, 7) * (1 - during(T, 7.2, 7.5));
 
     sheet.material.opacity = 0.999 * (1 - during(T, 0.15, 0.6));
     sheet.visible = sheet.material.opacity > 0.01;
@@ -435,102 +553,170 @@
     });
 
     for (const [key, node] of Object.entries(nodes)) {
-      const four = key.startsWith("four/");
-      const shown = four ? during(T, 3.3, 3.5) : drawn;
+      const owner = key.split("/")[0], four = owner === "four";
+      const shown = drawn * presence[owner];
       node.group.visible = shown > 0.01;
       node.group.scale.setScalar(Math.max(0.001, shown));
       node.group.position.copy(node.home);
       node.group.position.y += four ? FLOOR * split : 0;
+      const inDuty = duties.reduce((o, d, k) => (d.boxes.includes(key) ? during(duty, k + 0.2, k + 0.35) : k === 1 && d.from === key ? during(duty, k + 0.02, k + 0.15) : 0) || o, 0) * dutyFade;
+      const glassy = clamp(boxes + inDuty);
+      const step = setAt[key], settled = during(solving, step + 0.45, step + 0.95);
       for (const row of node.rows) {
         const lo = mix(row.before.lo, row.after.lo, split), hi = mix(row.before.hi, row.after.hi, split);
-        row.shell.scale.set(Math.max(0.01, (laneX(hi) - laneX(lo)) * mix(0.2, 1, boxes)), 0.46, 0.5);
+        row.shell.scale.set(Math.max(0.01, (laneX(hi) - laneX(lo)) * mix(0.2, 1, glassy)), 0.46, 0.5);
         row.shell.position.set((laneX(lo) + laneX(hi)) / 2, 0.43, row.z);
-        row.shell.fade(boxes);
-        row.lane.visible = T > 1.3;
-        for (const { marble, step } of row.marbles) marble.visible = T > 3.25 || firstRun >= step - 0.05 && T > 1.2;
+        row.shell.fade(glassy);
+        row.lane.visible = T > 1.3 && lattices < 0.3;
+        for (const { marble, step: k } of row.marbles) {
+          const o = visited(k) * concrete;
+          marble.visible = o > 0.01;
+          marble.scale.setScalar(Math.max(0.001, o));
+        }
       }
+      const { group, bead, empty, full, height } = node.lattice;
+      group.visible = lattices > 0.01;
+      group.scale.setScalar(Math.max(0.001, lattices));
+      bead.position.y = height * settled;
+      bead.material.color.copy(tint(0x5b6466)).lerp(tint(node.color), settled);
+      empty.fade(1 - settled);
+      full.fade(settled);
+      // A point stays lit while it waits for the answers it asked for.
+      const asked = during(solving, askedAt[key] + 0.4, askedAt[key] + 0.6) * (1 - settled) * lattices;
+      node.slab.material.color.copy(tint(COLOR.tile)).lerp(tint(0xd9b8f2), asked);
     }
     for (const { marble, step } of guests) {
-      marble.visible = firstRun >= step - 0.05 && T < 3.4;
+      const o = visited(step) * (1 - during(T, 4.3, 4.45));
+      marble.visible = o > 0.01;
+      marble.scale.setScalar(Math.max(0.001, o));
     }
     const wiresIn = during(T, 0.85, 1.1);
-    wires.always.forEach((w) => w.fade(wiresIn));
-    wires.merged.forEach((w) => w.fade(wiresIn * (1 - during(T, 3.2, 3.45))));
-    wires.split.forEach((w) => w.fade(during(T, 3.8, 4)));
-    floorFive.fade(split);
-    floorFour.fade(split);
+    wires.main.forEach((w) => w.fade(wiresIn));
+    wires.five.forEach((w) => w.fade(wiresIn * during(presence.five, 0.6, 1)));
+    wires.merged.forEach((w) => w.fade(wiresIn * (1 - during(T, 4.2, 4.45))));
+    wires.four.forEach((w) => w.fade(during(T, 4.8, 5) * during(presence.four, 0.6, 1)));
+    chips.forEach(({ chip, owner, target }) => {
+      chip.fade(during(T, 5.65, 6) * (1 - during(T, 7.3, 7.55)) * during(presence[owner], 0.6, 1));
+      chip.material.color.set(0xffffff).lerp(tint(0x8fdc9f), during(solving, setAt[target] + 0.5, setAt[target] + 0.9));
+    });
+    floorFive.fade(split * presence.five);
+    floorFour.fade(split * presence.four);
     floorFour.position.set(5.6, FLOOR * split - 0.3, -1.3);
 
-    const loops = T > 2.2 && !reduced.matches;
-    placeRunner(loops ? (seconds * 1.5) % (run.length + 1) : firstRun, T > 3.7);
-    runner.visible = T > 1.15 && !(T > 3.2 && T < 3.8) && wall < 0.2;
+    // Each step first hops on the graph, then its record flies to the wall.
+    const inTrace = T > 2.6 && T < 3.5;
+    const hop = clamp(traceStep, 0, run.length - 1), hopStep = Math.floor(hop);
+    const loops = T >= 3.5 && !reduced.matches;
+    placeRunner(inTrace ? hopStep + during(hop - hopStep, 0.62, 1) : loops ? (seconds * 1.5) % (run.length + 1) : firstRun, T > 4.7);
+    runner.visible = T > 1.15 && !(T > 4.2 && T < 4.8) && !(T > 5.35 && T < 7.8);
+    const wallStays = 1 - during(T, 3.15, 3.55);
+    terms.forEach(({ card, links, leaves, born }, i) => {
+      const o = during(traceStep, born + 0.25, born + 0.55) * wallStays;
+      card.fade(o);
+      const active = traceStep >= born && traceStep < (terms[i + 1]?.born ?? Infinity);
+      card.scale.setScalar(Math.max(0.001, mix(0.4, active ? 1.12 : 0.95, o)));
+      links.forEach((l) => l.grow(during(traceStep, born + 0.35, born + 0.7) * wallStays));
+      leaves.forEach(({ leaf, step, start, end }) => {
+        const go = during(traceStep, step + 0.02, step + 0.5);
+        leaf.position.lerpVectors(start, end, go);
+        leaf.position.y += Math.sin(Math.PI * go) * 2.2;
+        leaf.fade(Math.min(1, go * 5) * wallStays);
+      });
+    });
+    const now = run[clamp(Math.floor(traceStep), 0, run.length - 1)];
+    const store = now[2] === "start" ? "any start values" : now[2];
+    setText(traceState, `step ${run.indexOf(now) + 1}: ${now[0].split("/")[1]}\nstore: ${store}\nstack: ${stackAt(run.indexOf(now))}`);
 
-    cards.forEach(({ group, key, end }, i) => {
-      const go = during(T, 4.25 + i * 0.03, 4.62 + i * 0.03) * (1 - during(T, 5.3 + i * 0.02, 5.75 + i * 0.02));
-      const start = nodes[key].group.position;
-      group.visible = go > 0.01;
-      group.position.lerpVectors(start, end, go);
-      group.position.z += Math.sin(Math.PI * go) * 4;
-      group.scale.setScalar(Math.max(0.001, go));
-      group.rotation.y = (1 - go) * 1.6;
+    duties.forEach(({ movers, banner }, k) => {
+      const u = duty - k;
+      movers.forEach((move, m) => move(during(u, 0.35, 0.65), during(u, 0.08, 0.2) * (1 - during(u, 1.4, 1.6)) * dutyFade));
+      banner.fade(during(u, 0.15, 0.3) * (k === duties.length - 1 ? 1 : 1 - during(u, 0.92, 1)) * dutyFade);
+      const state = T < 5.9 ? "" : u >= 1 || k === duties.length - 1 && u > 0.98 ? "done" : u > 0 ? "now" : "";
+      if (dutyItems[k].className !== state) dutyItems[k].className = state;
     });
-    shells.forEach(({ shell, label }, i) => {
-      const o = during(T, 4.8 - i * 0.04, 5) * (1 - during(T, 5.2, 5.4));
-      shell.fade(o * (i ? 1 : 0.6));
-      label.fade(o);
-    });
-    threads.forEach((w) => w.fade(during(T, 4.85, 5) * (1 - during(T, 5.2, 5.4))));
+    const rise = during(total, 0.08, 0.25), land = during(total, 0.62, 0.85), onLane = laneSpot("four/entry_bump", "n", 4);
+    caller.position.copy(above("main/pp3", 3.3, 0.4)).lerp(waiting, rise).lerp(onLane, land);
+    if (rise === 1 && land === 0 && !reduced.matches) caller.position.y += Math.sin(seconds * 4) * 0.12;
+    caller.visible = total > 0.02 && dutyFade > 0.3;
+    question.position.copy(waiting).add(V(0, 0.9, 0));
+    question.fade(during(total, 0.22, 0.3) * (1 - during(total, 0.5, 0.6)) * dutyFade);
 
-    signs[0].forEach((s) => s.fade(during(T, 2.8, 3) * (1 - during(T, 3.4, 3.6))));
-    signs[1].forEach((s) => { s.fade(during(T, 3.8, 4)); s.scale.setScalar(mix(1, 1.3, during(T, 6.4, 7))); });
+    // The solver walks against the edges to ask, and back to deliver.
+    const current = clamp(Math.floor(solving), 0, solve.length - 1);
+    const here = eaterSpot(solve[current].key), was = current ? eaterSpot(solve[current - 1].key) : eaterSpot("main/exit_main");
+    const walk = during(solving - current, 0, 0.45);
+    eater.position.lerpVectors(was, here, walk);
+    eater.position.y += Math.sin(Math.PI * walk) * Math.min(1.2, was.distanceTo(here) * 0.2);
+    const way = here.clone().sub(was);
+    heading = way.lengthSq() > 0.1 ? way : heading;
+    const bite = reduced.matches ? 0.35 : 0.08 + 0.42 * Math.abs(Math.sin(seconds * 7));
+    jaws[0].rotation.z = bite;
+    jaws[1].rotation.z = -bite;
+    eater.scale.setScalar(Math.max(0.001, lattices));
+    eater.visible = lattices > 0.01;
+    const seed = solve[current].floor;
+    seedToken.visible = Boolean(seed) && lattices > 0.5;
+    if (seed) {
+      const start = above(seed === "five" ? "main/pp2" : "main/pp3", 3.3, 0.6), end = above(seed + "/entry_bump", -1.2, 0.8);
+      const fly = during(solving - current, 0.1, 0.95);
+      seedToken.position.lerpVectors(start, end, fly);
+      seedToken.position.y += Math.sin(Math.PI * fly) * 1.4;
+    }
+    setText(solverState, inner[SOLVER] === 1 ? "Nothing left to ask. Every inequality holds." : narrate(solving < 0 ? null : solve[current]));
 
-    breakage = reduced.matches ? Number(broken) : clamp(breakage + (broken ? dt : -dt) / 1.7);
-    lab.visible = T > 7.05;
-    const jump = during(breakage, 0, 0.35), crack = during(breakage, 0.55, 1);
-    boxOut.position.set(mix(xOut(-1), xOut(1), jump), 1.62 + Math.sin(Math.PI * jump) * 1.2, 0);
-    boxOut.fade(1);
-    boxIn.fade(1);
-    const fall = during(T, 7.45, 7.9);
-    drops.forEach(({ from, to, result }) => {
-      result.position.set(mix(from, to, fall), mix(6.03, 1.32, fall * fall), 0);
-      result.scale.setScalar(1 + 0.25 * crack);
-      result.material.color.copy(tint(breakage > 0.3 ? COLOR.bad : COLOR.run));
-    });
-    soundSign.fade(during(T, 7.8, 7.95) * (1 - jump));
-    falseSign.fade(jump);
-    halves.forEach((half, side) => {
-      const s = side ? 1 : -1;
-      half.position.set(s * 0.5 * crack, 1.35 - 0.35 * crack, 0.1);
-      half.rotation.z = -s * 0.22 * crack;
-    });
+    signs[0].forEach((s) => s.fade(during(T, 3.8, 4) * (1 - during(T, 4.4, 4.6))));
+    signs[1].forEach((s) => { s.fade(during(T, 4.8, 5) * (1 - during(T, 5.35, 5.6)) + during(T, 8.5, 8.9)); s.scale.setScalar(mix(1, 1.3, during(T, 8.4, 9))); });
 
     const i = Math.min(Math.floor(T), last - 1), f = ease(clamp((T - i - 0.15) / 0.8));
-    const target = shots[i][1].clone().lerp(shots[i + 1][1], f);
-    const offset = shots[i][0].clone().sub(shots[i][1]).lerp(shots[i + 1][0].clone().sub(shots[i + 1][1]), f).multiplyScalar(fit);
+    const [eyeA, targetA] = shotAt(i, inner[i]), [eyeB, targetB] = shotAt(i + 1, inner[i + 1]);
+    const target = targetA.clone().lerp(targetB, f);
+    const offset = eyeA.sub(targetA).lerp(eyeB.sub(targetB), f).multiplyScalar(fit);
     if (!reduced.matches) offset.applyAxisAngle(V(0, 1, 0), -pointer.x * 0.16).add(V(0, pointer.y * 1.6, 0));
     camera.position.copy(target).add(offset);
     camera.position.y = Math.max(camera.position.y, 1);
     camera.lookAt(target);
+    // Seen in profile, the mouth opens towards the next point on the screen.
+    const aim = heading.clone().applyQuaternion(camera.quaternion.clone().invert());
+    eater.quaternion.copy(camera.quaternion).multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 0, 1), Math.atan2(aim.y, aim.x)));
+    facing.forEach((object) => object.quaternion.copy(camera.quaternion));
     sun.target.position.copy(target);
     sun.position.copy(target).add(V(-9, 24, 11));
   };
 
   // ---------------------------------------------------------------- playback
+  // Scroll is measured in units of one ordinary scene's height.
   const sections = [...document.querySelectorAll("#film section")];
-  const step = () => sections[1].offsetTop - sections[0].offsetTop;
-  const time = () => clamp(scrollY / step(), 0, last);
+  const dwell = sections.map((s) => Number(s.style.getPropertyValue("--dwell")) || 0);
+  const starts = dwell.map((_, i) => i + dwell.slice(0, i).reduce((a, b) => a + b, 0));
+  const finish = starts[last];
+  const locate = (s) => {
+    let scene = last;
+    while (scene > 0 && s < starts[scene]) scene--;
+    const beyond = s - starts[scene] - dwell[scene];
+    const inner = dwell.map((d, i) => (i < scene ? 1 : i > scene ? 0 : d ? clamp((s - starts[i]) / d) : 0));
+    return { T: Math.min(last, scene + clamp(beyond)), inner };
+  };
+  // Where the arrow keys stop: every scene, and the moments that matter in the long ones.
+  const moments = {
+    [TRACE]: [2, 5, 6, 9, 12].map((step) => (step + 0.6 + 0.6) / (run.length + 0.3)),
+    [DUTIES]: duties.map((_, k) => (k + 0.88) / duties.length),
+    [SOLVER]: [...["main/entry_main", "main/pp2", "five/exit_bump", "main/pp3", "four/exit_bump", "main/pp4"].map((key) => (setAt[key] + 0.98 + 0.6) / (solve.length + 0.6)), 1],
+  };
+  const stops = starts.flatMap((start, i) => [start, ...(moments[i] ?? []).map((u) => start + Math.min(1, u) * dwell[i])]);
+  const unit = () => sections[0].offsetHeight;
+  const time = () => clamp(scrollY / unit(), 0, finish);
   let playing = false, position = 0, goal = null;
   const play = document.getElementById("play");
   const setPlaying = (on) => { playing = on; goal = null; position = scrollY; play.textContent = on ? "Pause" : "Play"; };
   play.addEventListener("click", () => {
-    if (!playing && time() >= last - 0.01) scrollTo(0, 0);
+    if (!playing && time() >= finish - 0.01) scrollTo(0, 0);
     setPlaying(!playing);
   });
   const go = (delta) => {
-    setPlaying(false);
     const from = goal ?? time();
-    goal = clamp(delta > 0 ? Math.floor(from + 0.02) + 1 : Math.ceil(from - 0.02) - 1, 0, last);
-    if (reduced.matches) { scrollTo(0, goal * step()); goal = null; }
+    setPlaying(false);
+    goal = (delta > 0 ? stops.find((s) => s > from + 0.02) : stops.findLast((s) => s < from - 0.02)) ?? from;
+    if (reduced.matches) { scrollTo(0, goal * unit()); goal = null; }
   };
   document.getElementById("next").addEventListener("click", () => go(1));
   document.getElementById("prev").addEventListener("click", () => go(-1));
@@ -545,16 +731,18 @@
     const dt = Math.min(0.05, (now - before) / 1000);
     before = now;
     if (playing || goal !== null) {
-      // Scenes rest at whole numbers, so playback lingers there.
-      const here = position / step(), rest = Math.abs(here - Math.round(here));
-      const speed = goal !== null ? 0.75 * Math.sign(goal - here) : rest < 0.12 ? 0.05 : 0.3;
-      position = clamp(here + speed * dt, 0, last) * step();
-      if (goal !== null && Math.abs(goal - here) <= 0.75 * dt) { position = goal * step(); goal = null; }
-      if (playing && position >= last * step()) setPlaying(false);
+      // Playback lingers where a scene begins, so its caption can be read.
+      const here = position / unit(), scene = starts.findLastIndex((s) => s <= here + 0.12), near = Math.abs(here - starts[scene]) < 0.12;
+      const inside = here < starts[scene] + dwell[scene];
+      const speed = goal !== null ? (inside ? 0.45 : 0.75) * Math.sign(goal - here) : near ? 0.05 : inside ? 0.24 : 0.3;
+      position = clamp(here + speed * dt, 0, finish) * unit();
+      if (goal !== null && Math.abs(goal - here) <= 0.75 * dt) { position = goal * unit(); goal = null; }
+      if (playing && position >= finish * unit()) setPlaying(false);
       scrollTo(0, position);
     }
     shown = reduced.matches ? time() : shown + (time() - shown) * Math.min(1, dt * 9);
-    pose(shown, now / 1000, dt);
+    if (Math.abs(time() - shown) < 0.0005) shown = time();
+    pose(locate(shown), now / 1000);
     renderer.render(scene, camera);
     requestAnimationFrame(frame);
   };

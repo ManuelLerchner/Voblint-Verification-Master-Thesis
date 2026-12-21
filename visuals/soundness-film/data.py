@@ -9,9 +9,6 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 BUMP = "docs/readme-figures/contexts.vimp"
-REMAINDER = (
-    "tests/regression/24-site-figures/precision/04-goblint_1161_congruence_mod.vimp"
-)
 
 
 def voblint(program, *flags):
@@ -56,6 +53,42 @@ def verdicts(program, *flags):
     ]
 
 
+def solver_steps():
+    """The solver's questions, seeds and updates, in the order it made them.
+
+    Points no run reaches (their value stays bottom) are left out.
+    """
+    command = [str(REPO / "cli/voblint"), "--analysis", "interval"]
+    command += ["--context", "entry-state", "--trace", "--format", "jsonl", BUMP]
+    trace = subprocess.run(
+        command, cwd=REPO, capture_output=True, text=True, check=True
+    ).stderr
+    events = [json.loads(line) for line in trace.splitlines()]
+
+    def unknown(u):
+        return [u.get("node") or u["procedure"], *u["context"]["values"]]
+
+    def state(value):
+        return dict(re.findall(r"([#\w]+)=(⊤|\[[^\]]*\])", value))
+
+    updated = [unknown(e["unknown"]) for e in events if e["event"] == "update_local"]
+    steps = []
+    for e in events:
+        if e["event"] == "query_local" and unknown(e["target"]) in updated:
+            steps.append({"ask": unknown(e["target"]), "from": unknown(e["current"])})
+        elif e["event"] == "side":
+            steps.append(
+                {
+                    "seed": unknown(e["target"]),
+                    "from": unknown(e["current"]),
+                    "value": state(e["value"]),
+                }
+            )
+        elif e["event"] == "update_local":
+            steps.append({"set": unknown(e["unknown"]), "value": state(e["new"])})
+    return steps
+
+
 def main():
     interval = ("--analysis", "interval", "--context")
     data = {
@@ -68,7 +101,7 @@ def main():
             "nodes": snapshot("entry-state"),
             "checks": verdicts(BUMP, *interval, "entry-state"),
         },
-        "remainder": verdicts(REMAINDER, "--analysis", "int", "--context", "none"),
+        "solve": solver_steps(),
     }
     body = json.dumps(data, indent=1, ensure_ascii=False)
     (HERE / "data.js").write_text(

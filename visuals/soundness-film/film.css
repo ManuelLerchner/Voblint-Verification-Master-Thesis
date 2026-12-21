@@ -13,9 +13,11 @@
 body { margin: 0; background: var(--ground); color: var(--ink); font: 17px/1.55 Archivo, system-ui, sans-serif; overflow-x: clip; }
 #stage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
 #film { position: relative; pointer-events: none; }
-section { height: 170vh; }
+/* A caption sticks for its scene's --dwell, measured in ordinary scenes. */
+section { height: calc((1 + var(--dwell, 0)) * 170vh); padding-top: 50vh; }
+section::after { content: ""; display: block; height: calc(var(--dwell, 0) * 170vh); }
 section:last-child { height: 100vh; }
-section .card { position: relative; top: 50vh; transform: translateY(-50%); }
+section .card { position: sticky; top: 50vh; transform: translateY(-50%); }
 .card { pointer-events: auto; width: min(400px, calc(100vw - 32px)); margin-left: max(4vw, 16px); padding: 24px 26px; background: #fff; border-radius: 4px; box-shadow: 0 18px 40px -18px rgb(20 30 30 / .45); }
 h1, h2 { margin: 0 0 12px; font-weight: 800; line-height: 1.05; letter-spacing: -.02em; text-wrap: balance; }
 h1 { font-size: 46px; }
@@ -26,20 +28,24 @@ code { font: 500 .9em "JetBrains Mono", monospace; }
 .hint { font-size: 15px; color: #565d5e; }
 .formula { font-size: 24px; text-align: center; font-family: "STIX Two Math", "Cambria Math", serif; }
 .proved { color: var(--good); }
-.refuted { color: var(--bad); }
 .unknown { color: var(--unsure); }
 a { color: var(--five); }
 button { font: 700 16px Archivo, system-ui, sans-serif; min-height: 44px; padding: 0 18px; border: 0; border-radius: 4px; background: var(--ink); color: #fff; cursor: pointer; }
 button:hover { background: #34393b; }
 button:focus-visible, a:focus-visible { outline: 3px solid var(--five); outline-offset: 3px; }
-#break { width: 100%; margin-bottom: 12px; background: var(--bad); }
-#break[aria-pressed=true] { background: var(--good); }
+.state { min-height: 1.5em; margin: 0 0 12px; padding: 10px 12px; background: #eef0f0; border-radius: 3px; font: 500 14px/1.5 "JetBrains Mono", monospace; white-space: pre-wrap; }
+#obligations { margin: 0; padding: 0; list-style: none; }
+#obligations li { display: grid; grid-template-columns: 66px 1fr; padding: 6px 10px; line-height: 1.35; border-radius: 3px; color: #565d5e; transition: background .2s, color .2s; }
+#obligations .now { background: var(--ink); color: #fff; }
+#obligations .done b { color: var(--good); }
 .next { font-weight: 700; }
 #controls { position: fixed; right: max(20px, env(safe-area-inset-right)); bottom: 20px; display: flex; gap: 6px; z-index: 2; }
 footer { position: relative; padding: 14px max(4vw, 16px) 80px; background: var(--ink); color: #dfe3e3; font-size: 14px; }
 @media (max-width: 800px) {
   .card { padding: 18px; margin-inline: 16px; }
+  section { padding-top: calc(100vh - 80px); }
   section .card { top: calc(100vh - 80px); transform: translateY(-100%); }
+  #obligations li { padding: 3px 8px; }
   h1 { font-size: 36px; }
   h2 { font-size: 24px; }
   body { font-size: 16px; line-height: 1.45; }

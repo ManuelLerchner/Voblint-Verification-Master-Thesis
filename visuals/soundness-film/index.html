@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The shape of soundness</title>
-<meta name="claude:search" content="A scroll-driven 3D film of one small program being analyzed by Voblint. Code turns into a graph, a run rolls through it as a marble, and glass boxes show what the analyzer claims. The last scene lets you break a rule and watch a marble escape. An animated explainer of abstract interpretation and soundness.">
+<meta name="claude:search" content="A scroll-driven 3D film of one small program being analyzed by Voblint. Code turns into a graph, a run rolls through it as a marble, and glass boxes show what the analyzer claims. The run grows into an activation trace, graph edges turn into inequalities, and a top-down solver fills in their solution. An animated explainer of abstract interpretation and soundness.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
@@ -28,6 +28,12 @@
     <p>Each tile now carries a number line per variable. The yellow marble is one execution. It enters <code>bump</code> twice and leaves dark marbles behind: the values the variables really had there.</p>
     <p>At the start, <code>a</code> and <code>b</code> can hold anything, so several marbles stand in for all the possible values.</p>
   </div></section>
+  <section style="--dwell: 3"><div class="card">
+    <h2>A run is a tree of calls</h2>
+    <p>The proof records the same run as an <em>activation trace</em>. <code>main</code> starts as <b>Root</b>. Each <b>Call</b> points back to its caller and keeps the value it was entered with. Each <b>Resume</b> joins the caller with the finished call.</p>
+    <pre class="state" id="trace-state"></pre>
+    <p>The analyzer never builds these traces. They exist only in the proof.</p>
+  </div></section>
   <section><div class="card">
     <h2>The analyzer draws boxes</h2>
     <p>Voblint never sees the marbles. It computes one interval per variable, drawn here as glass. Everything inside the glass is considered possible.</p>
@@ -35,31 +41,37 @@
   </div></section>
   <section><div class="card">
     <h2>One floor per calling context</h2>
-    <p>With entry-state contexts, <code>bump</code> splits into one copy per argument. On the lower floor <code>n</code> is 5, on the upper floor it is 4.</p>
-    <p>Each box shrinks to a single value, and both checks become <b class="proved">PROVED</b>. But why should we believe a box?</p>
+    <p>With entry-state contexts, <code>bump</code> splits into one copy per argument. The value a call was entered with picks the floor: 5 below, 4 above.</p>
+    <p>Each box shrinks to a single value, and both checks become <b class="proved">PROVED</b>. Where do such boxes come from, and why should we believe them?</p>
   </div></section>
-  <section><div class="card">
-    <h2>Traces remember how a call began</h2>
-    <p>To say which marbles a floor must hold, the proof regroups the run by call. Each activation trace keeps one call’s path, the values it started with, and its caller.</p>
-    <p>The entry value picks the floor. A plain graph state could not: once a parameter is overwritten, its first value is gone. The analyzer never builds these traces. They exist only in the proof.</p>
+  <section style="--dwell: 4"><div class="card">
+    <h2>Every edge becomes an inequality</h2>
+    <p>Erase the boxes. Each point <i>v</i> in context <i>c</i> gets an unknown σ(<i>v</i>, <i>c</i>). To cover every real store, the inequalities must meet five obligations:</p>
+    <ol id="obligations">
+      <li><b>Init</b> The start covers every initial store.</li>
+      <li><b>Intra</b> A step along an edge stays covered.</li>
+      <li><b>Call</b> Entering a function lands in a box.</li>
+      <li><b>Return</b> Caller and result combine into a box.</li>
+      <li><b>Total</b> Every call has a context to go to.</li>
+    </ol>
+  </div></section>
+  <section style="--dwell: 6"><div class="card">
+    <h2>The solver eats backwards</h2>
+    <p>A small lattice hovers over each point, with its bead at ⊥. The top-down solver starts at the last point and asks what it depends on, against the arrows. At the start of <code>main</code> it finds a value and carries it forward.</p>
+    <pre class="state" id="solver-state"></pre>
+    <p>A floor of <code>bump</code> appears only when a call needs it. The steps are Voblint’s own trace.</p>
   </div></section>
   <section><div class="card">
     <h2>No marble outside its glass</h2>
-    <p>This is soundness. For every program point <i>v</i> and context <i>c</i>, the stores that traces reach lie inside the box:</p>
+    <p>This is soundness. 𝒜(<i>v</i>, <i>c</i>) holds the stores of all traces that end at <i>v</i> in context <i>c</i>. They lie inside the box:</p>
     <p class="formula">𝒜(v, c) ⊆ γ(σ(v, c))</p>
-    <p>A box may be larger than needed, which costs precision. It may never be too small.</p>
+    <p>The five obligations are what the proof of this needs. A box may be larger than necessary, which costs precision. It may never be too small.</p>
   </div></section>
   <section><div class="card">
     <h2>So the verdict holds</h2>
     <p>Every value of <code>a</code> at the first check lies in [6, 6], so <code>a == 6</code> holds whenever a run gets there. Isabelle checks this argument once, for every program and every configuration.</p>
     <p>It covers finite runs, whenever the analyzer returns a report. That it always finishes is not proved.</p>
-  </div></section>
-  <section><div class="card">
-    <h2>Now break one rule</h2>
-    <p>Take <code>c % 2</code> where <code>c</code> is −5 or −7. In C the remainder truncates toward zero, so the result is −1. Voblint’s box sits there, and it reports <code>c % 2 == 1</code> as <b class="refuted">REFUTED</b>.</p>
-    <button id="break" type="button" aria-pressed="false">Break the remainder rule</button>
-    <p id="broken-note">Goblint once had this bug (<a href="https://github.com/goblint/analyzer/issues/1156">issue 1156</a>). Press the button to simulate it.</p>
-    <p><a class="next" href="../proof-galaxy/index.html">See everything the proof rests on: the proof galaxy</a></p>
+    <p><a class="next" href="https://manuellerchner.github.io/Voblint-Verification-Master-Thesis/proof-galaxy.html">See everything the proof rests on: the proof galaxy</a></p>
   </div></section>
 </main>
 <nav id="controls" aria-label="Film controls">
@@ -67,7 +79,7 @@
   <button id="play" type="button">Play</button>
   <button id="next" type="button" aria-label="Next scene">→</button>
 </nav>
-<footer>Boxes and verdicts come from Voblint’s output on this program. The marbles show its execution, and the broken rule is a simulation. The unreachable point pp1 in <code>bump</code> is left out.</footer>
+<footer>Boxes and verdicts come from Voblint’s output on this program. The solver’s steps come from its trace. The marbles show the program’s execution, and the five obligations are illustrated on single stores. The unreachable point pp1 in <code>bump</code> is left out.</footer>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="data.js"></script>
 <script src="film.js"></script>
