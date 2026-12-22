@@ -27,11 +27,17 @@ The source-level scene stops once per line, which is coarser than `pstep`. The
 sets 𝒞 and 𝒜 are filled from the same run, shown at the loop head.
 The five obligations of `activation_coverage` are illustrated on single stores.
 
-## Preview images
+## Gallery and preview images
 
-`docs/images/animation-overview.png` and `docs/images/proof-galaxy-overview.png`
-are the pictures shown when the two pages are shared: screenshots at 1200 × 630,
-taken by hand.
+`gallery.html` shows still images of the site's figures, so that image search can
+find them and other pages can link to them. Two of them,
+`docs/images/animation-overview.png` and `docs/images/proof-galaxy-overview.png`,
+are also the pictures shown when those pages are shared.
+
+With `pixi run pages-dev` running and the Playwright install described in
+`capture_readme_figures.mjs`, `node scripts/capture_gallery.mjs [name...]` takes
+them again. `pixi run gallery-check` fails when a figure changed after its image
+was taken. The playground and proof-map images have their own capture scripts.
 
 ## Proof-map data
 

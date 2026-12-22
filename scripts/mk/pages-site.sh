@@ -61,7 +61,7 @@ SITE_URL="${SITE_URL%/}"
 {
   echo '<?xml version="1.0" encoding="UTF-8"?>'
   echo '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
-  for entry in "/" "/playground.html" "/animation.html" "/proof-map.html" "/proof-galaxy.html" "/Voblint/index.html" "/profiling.html" "/thesis.pdf" "/paper.pdf" "/slides.pdf" "/formalization.pdf"; do
+  for entry in "/" "/playground.html" "/animation.html" "/gallery.html" "/proof-map.html" "/proof-galaxy.html" "/Voblint/index.html" "/profiling.html" "/thesis.pdf" "/paper.pdf" "/slides.pdf" "/formalization.pdf"; do
     printf '  <url><loc>%s%s</loc></url>\n' "$SITE_URL" "$entry"
   done
   echo '</urlset>'
