@@ -63,6 +63,13 @@
     <p>How can a tool say something true about every run of a program without running it? Scroll to follow one small program through Voblint, a static analyzer proved sound in Isabelle/HOL.</p>
     <p class="hint">Scroll, use the ← → keys, or press Play.</p>
   </div></section>
+  <section style="--dwell: 3"><div class="card">
+    <h2>The program takes steps</h2>
+    <p>First, what does a program <em>do</em>? The relation <b>pstep</b> defines it, one small step at a time. It works on three things: the code <i>c</i> still to run, the store <i>s</i>, and the stack <i>K</i> of calls that wait for a result.</p>
+    <p class="formula">(c, s, K) →<sub>p</sub> (c′, s′, K′)</p>
+    <p>A call pushes a frame with the caller’s store and the variable that gets the result. A return pops it. The final theorem speaks about these steps.</p>
+    <p class="hint">The film stops once per line. pstep takes smaller steps.</p>
+  </div></section>
   <section><div class="card">
     <h2>The code becomes a graph</h2>
     <p>Voblint compiles the program into a control-flow graph with one tile per program point. <code data-lang="vimp">main</code> is on the left and <code data-lang="vimp">count</code>, with its loop, on the right.</p>
@@ -79,6 +86,14 @@
     <pre class="state" id="trace-state"></pre>
     <p>The analyzer never builds these traces. They exist only in the proof.</p>
   </div></section>
+  <section style="--dwell: 3.5"><div class="card">
+    <h2>Collect everything that can happen</h2>
+    <p>Stop a run at any step and you have a trace. It ends at one point, with one store. 𝒞(<i>v</i>) collects the stores of all traces that end at <i>v</i>, over all runs:</p>
+    <p class="formula">𝒞(v) = { store(t) | t ends at v }</p>
+    <p>𝒜(<i>v</i>, <i>c</i>) keeps only the traces in context <i>c</i>. Here the context is the value <code data-lang="vimp">count</code> was called with: blue for 2, orange for 1. Together they give everything back:</p>
+    <p class="formula">𝒞(v) = ⋃<sub>c</sub> 𝒜(v, c)</p>
+    <p>An analysis is sound if it misses none of these stores.</p>
+  </div></section>
   <section style="--dwell: 3"><div class="card">
     <h2>Finite descriptions of infinite sets</h2>
     <p>Voblint never sees the marbles. It computes <em>abstract values</em>: short descriptions that each stand for a whole set of numbers. The set can be infinite, and it can have gaps: the congruence domain writes 2ℤ for all even numbers.</p>
@@ -87,7 +102,7 @@
   </div></section>
   <section><div class="card">
     <h2>One copy per calling context</h2>
-    <p>With entry-state contexts, <code data-lang="vimp">count</code> splits into one copy per argument: <code data-lang="vimp">n = 2</code> in blue, <code data-lang="vimp">n = 1</code> in orange. The value a call was entered with picks the copy.</p>
+    <p>𝒜(<i>v</i>, <i>c</i>) already kept the two calls apart. Now the analyzer does too: <code data-lang="vimp">count</code> gets one copy per argument, <code data-lang="vimp">n = 2</code> in blue, <code data-lang="vimp">n = 1</code> in orange.</p>
     <p>Each copy now returns a single value, and both checks become <b class="proved">PROVED</b>. Where do such descriptions come from, and why should we believe them?</p>
   </div></section>
   <section style="--dwell: 4"><div class="card">
@@ -120,7 +135,7 @@
   </div></section>
   <section><div class="card">
     <h2>No marble outside its set</h2>
-    <p>This is soundness. 𝒜(<i>v</i>, <i>c</i>) holds the stores of all traces that end at <i>v</i> in context <i>c</i>. γ turns a description back into the set it stands for. No store may be missing from it:</p>
+    <p>This is soundness. γ turns a description back into the set it stands for. No store in 𝒜(<i>v</i>, <i>c</i>) may be missing from it:</p>
     <p class="formula">𝒜(v, c) ⊆ γ(σ(v, c))</p>
     <p>The five obligations are what the proof of this needs. A description may cover more than necessary, which costs precision. It may never miss a value.</p>
   </div></section>

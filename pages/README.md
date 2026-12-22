@@ -23,6 +23,8 @@ Program points that Voblint reports as unreachable are left out of the graph,
 the equations and the steps.
 
 The run's steps, stores and activation trace are written out in `animation.js`.
+The source-level scene stops once per line, which is coarser than `pstep`. The
+sets 𝒞 and 𝒜 are filled from the same run, shown at the loop head.
 The five obligations of `activation_coverage` are illustrated on single stores.
 
 ## Proof-map data

@@ -465,14 +465,24 @@
   const stepOf = (key) => run.findIndex(([k]) => k === key);
   const PAIR = [COLOR.first, COLOR.second];
   const ANY = range(LOW, HIGH + 1);
+  // Inside count, a rim tells which call a marble belongs to.
+  const rimFor = (key, marble, group) => {
+    const copy = key.split("/")[0];
+    if (copy === "main") return null;
+    const rim = flat(ring(COLOR[copy], copy === "two" ? 0.5 : 0.66));
+    rim.position.set(marble.position.x, 0.21, marble.position.z);
+    group.add(rim);
+    return rim;
+  };
   run.forEach(([key, store], step) => {
     nodes[key].rows.forEach((row, lane) => {
       const known = row.name in store;
       for (const value of known ? [store[row.name]] : ANY) {
         const marble = ball(known ? 0.17 : 0.1, known ? PAIR[lane] : 0x7d8789);
-        marble.position.set(laneX(value), known ? 0.37 : 0.3, row.z);
+        const y = known ? 0.37 : 0.3;
+        marble.position.set(laneX(value), y, row.z);
         nodes[key].group.add(marble);
-        row.marbles.push({ marble, step });
+        row.marbles.push({ marble, step, y, rim: rimFor(key, marble, nodes[key].group) });
       }
     });
   });
@@ -483,7 +493,7 @@
           const marble = ball(0.17, PAIR[lane]);
           marble.position.set(laneX(store[row.name]), 0.37, row.z);
           row.lane.parent.add(marble);
-          return { marble, step };
+          return { marble, step, rim: rimFor(key, marble, row.lane.parent) };
         })
       : [],
   );
@@ -561,6 +571,56 @@
     const key = landing[i];
     return { mesh, home, end: key && nodes[key].home.clone().add(V(1.45, 0.2, 0)) };
   });
+
+  // The run as pstep sees it: the line that comes next, the store, and the frames
+  // of waiting callers. One stop per line; pstep itself takes smaller steps.
+  const callee = (n, frame) => {
+    const at = (line, i) => ({ line, store: `n = ${n}  i = ${i}`, frame });
+    const loop = range(0, n + 1).flatMap((i) => (i < n ? [at(2, i), at(3, i)] : [at(2, i)]));
+    return [at(1, 0), ...loop, at(5, n)];
+  };
+  const sourceRun = [
+    { line: 9, store: "a = any  b = any" },
+    ...callee(2, 0),
+    { line: 10, store: "a = 2  b = any" },
+    ...callee(1, 1),
+    ...[11, 12, 13].map((line) => ({ line, store: "a = 2  b = 1" })),
+  ];
+  const firstReturn = sourceRun.findIndex(({ line }) => line === 10);
+  const cursor = new THREE.Mesh(
+    new THREE.PlaneGeometry(6.6, 0.56),
+    new THREE.MeshBasicMaterial({ color: tint(0xffd98a), transparent: true, depthWrite: false }),
+  );
+  cursor.position.set(-2.55, 0, -0.05);
+  scene.add(cursor);
+  const onSheet = (string, y, options) => {
+    const mesh = text(string, { height: 0.46, ...options });
+    mesh.position.set(1.6 + mesh.width / 2, y, 0);
+    mesh.renderOrder = 2;
+    scene.add(mesh);
+    return mesh;
+  };
+  const headings = [onSheet("store", 7.5), onSheet("waiting calls", 5.5)];
+  const stores = sourceRun.map(({ store }) =>
+    onSheet(store, 6.8, { color: "#ffffff", fill: css(COLOR.main), pad: 12 }),
+  );
+  const nobody = onSheet("empty", 4.8, { color: "#6d7678" });
+  const frames = [
+    ["a = any  b = any", "result goes to a", COLOR.two],
+    ["a = 2  b = any", "result goes to b", COLOR.one],
+  ].map(([store, goal, color], k) => ({
+    from: sourceRun.findIndex(({ frame }) => frame === k),
+    to: sourceRun.findLastIndex(({ frame }) => frame === k) + 1,
+    parts: [`main: ${store}`, goal].map((words, row) => ({
+      y: 4.8 - row * 0.52,
+      mesh: onSheet(words.padEnd(22), 0, {
+        height: 0.4,
+        color: "#ffffff",
+        fill: css(color),
+        pad: 12,
+      }),
+    })),
+  }));
 
   // For the ending, the same program with two divisions before its last brace.
   const added = FILM.divide.source.slice(lines.length - 1, -1).map((line) => {
@@ -723,6 +783,51 @@
       : step >= AGAIN && step < END
         ? "return to pp7"
         : "empty";
+
+  // ---------------------------------------------------------------- collecting
+  // The stores of all traces that end at the loop head, then grouped by context.
+  const ledger = new THREE.Group();
+  ledger.position.set(0, 5.6, -9.4);
+  ledger.rotation.x = -0.55;
+  scene.add(ledger);
+  const ledgerRow = (words, y, color) => {
+    const parts = [
+      [words, -3.75],
+      ["{", -3.2],
+    ].map(([string, right]) => {
+      const mesh = text(string, { height: 0.72, color: css(color) });
+      mesh.position.set(right - mesh.width / 2, y, 0);
+      return mesh;
+    });
+    const close = text("}", { height: 0.72, color: css(color) });
+    ledger.add(...parts, close);
+    return { parts: [...parts, close], close, y };
+  };
+  const ledgerX = (k) => -1.95 + k * 2.5;
+  const collected = ledgerRow("𝒞(pp1) =", 4.6, COLOR.main);
+  const grouped = {
+    two: ledgerRow("𝒜(pp1, n=2) =", 2.7, COLOR.two),
+    one: ledgerRow("𝒜(pp1, n=1) =", 0.8, COLOR.one),
+  };
+  const entries = run
+    .flatMap(([key, , label], step) => (key.endsWith("/pp1") ? [{ key, label, step }] : []))
+    .map(({ key, label, step }, k, all) => {
+      const copy = key.split("/")[0],
+        place = all.slice(0, k).filter((e) => e.key === key).length;
+      const card = (color) => {
+        const mesh = text(label, { height: 0.6, color: "#ffffff", fill: css(color), pad: 10 });
+        mesh.renderOrder = 2;
+        ledger.add(mesh);
+        return mesh;
+      };
+      const first = card(COLOR.main),
+        second = card(COLOR[copy]);
+      const from = V(ledgerX(k), collected.y, 0.02);
+      first.position.copy(from);
+      collected.close.position.set(ledgerX(k) + 1.35, collected.y, 0);
+      grouped[copy].close.position.set(ledgerX(place) + 1.35, grouped[copy].y, 0);
+      return { step, first, second, from, to: V(ledgerX(place), grouped[copy].y, 0.02) };
+    });
 
   // ---------------------------------------------------------------- abstract values
   // Three descriptions and the numbers they stand for, on the wall behind the graph.
@@ -1220,12 +1325,14 @@
   // One entry per scene: keyframes [progress within the scene, camera, target].
   const shots = [
     [[0, V(0, 5.2, 18.5), V(0, 3.9, 0)]],
+    [[0, V(0, 5.2, 18.5), V(0, 3.9, 0)]],
     [[0, V(0.2, 24, 15.5), V(0.4, 0, 0.2)]],
     [[0, V(-1.4, 22, 19), V(0.6, 0, 0.4)]],
     [
       [0, V(-1, 21, 27), V(0.4, 3, -3.6)],
       [1, V(1.6, 22, 30.5), V(0.2, 4.6, -3.6)],
     ],
+    [[0, V(0, 20, 27), V(0, 4.8, -4.6)]],
     [
       [0, V(0, 20, 27), V(0, 4.8, -4.6)],
       [0.38, V(0, 20, 27), V(0, 4.8, -4.6)],
@@ -1289,17 +1396,21 @@
   resize();
 
   // ---------------------------------------------------------------- one frame
-  const RUN = 2,
-    TRACE = 3,
-    SETS = 4,
-    DUTIES = 6,
-    SYSTEM = 7,
-    SOLVER = 8,
-    CLOSING = 11;
+  const STEPS = 1,
+    RUN = 3,
+    TRACE = 4,
+    COLLECT = 5,
+    SETS = 6,
+    DUTIES = 8,
+    SYSTEM = 9,
+    SOLVER = 10,
+    CLOSING = 13;
+  // The film time T at which each scene rests.
+  const REST = [0, 0.1, 1, 2, 3, 3.55, 4, 5, 6, 7, 8, 9, 10, 11];
   const setText = (element, string) => {
     if (element.textContent !== string) element.textContent = string;
   };
-  const pose = ({ T, inner }, seconds, clock) => {
+  const pose = ({ T, scene: resting, onward, inner }, seconds, clock) => {
     // At the end the graph makes way for the source again.
     const stays = 1 - during(T, 10.1, 10.55);
     const drawn = during(T, 0.12, 0.6) * stays;
@@ -1334,7 +1445,7 @@
     sheet.visible = sheet.material.opacity > 0.01;
     lines.forEach(({ mesh, home, end }, i) => {
       const go =
-        during(T, 0.15 + i * 0.035, 0.7 + i * 0.035) *
+        during(T, 0.15 + i * 0.022, 0.7 + i * 0.022) *
         (1 - during(T, 10.25 + i * 0.02, 10.7 + i * 0.02));
       if (end) {
         mesh.position.lerpVectors(home, end, go);
@@ -1368,10 +1479,57 @@
 
     const leaves = 1 - during(inner[SETS], 0.4, 0.5);
     exampleParts.forEach(({ name, parts }, k) => {
-      name.fade(during(T, 3.6 + k * 0.1, 3.75 + k * 0.1) * leaves);
+      name.fade(during(T, 3.68 + k * 0.08, 3.8 + k * 0.08) * leaves);
       for (const part of parts)
         part.fade(during(inner[SETS], 0.04 + k * 0.09, 0.1 + k * 0.09) * leaves);
     });
+
+    // The source scene of pstep, on the sheet of the title.
+    const stepping =
+      resting === 0
+        ? during(onward, 0.5, 0.95)
+        : resting === STEPS
+          ? 1 - during(onward, 0, 0.15)
+          : 0;
+    const progress = inner[STEPS] * (sourceRun.length - 1),
+      hopping = Math.min(Math.floor(progress), sourceRun.length - 2),
+      standing = Math.round(progress);
+    const lineY = (k) => lines[sourceRun[k].line].home.y;
+    cursor.position.y = mix(
+      lineY(hopping),
+      lineY(hopping + 1),
+      during(progress - hopping, 0.35, 0.65),
+    );
+    cursor.material.opacity = stepping;
+    cursor.visible = stepping > 0.01;
+    for (const heading of headings) heading.fade(stepping);
+    stores.forEach((mesh, k) => {
+      mesh.fade(k === standing ? stepping : 0);
+    });
+    nobody.fade(sourceRun[standing].frame === undefined ? stepping : 0);
+    for (const { from, to, parts } of frames) {
+      const pushed = during(progress, from - 0.65, from - 0.3),
+        popped = during(progress, to - 0.65, to - 0.3);
+      for (const { mesh, y } of parts) {
+        mesh.position.y = y - (1 - pushed + popped) * 0.9;
+        mesh.fade(pushed * (1 - popped) * stepping);
+      }
+    }
+
+    // Every trace drops its last store on the point where it ends.
+    const dropping = (inner[COLLECT] / 0.46) * run.length;
+    const landed = (step) => during(dropping, step, step + 0.9);
+    const gathered = (step) => 1 - during(T, 3.2, 3.45) + (T > 3.45 ? landed(step) : 0);
+    const collecting = during(T, 3.4, 3.55) * (1 - during(T, 3.56, 3.64)),
+      sorting = during(inner[COLLECT], 0.56, 0.78);
+    for (const part of collected.parts) part.fade(collecting);
+    for (const { parts } of Object.values(grouped))
+      for (const part of parts) part.fade(collecting * during(inner[COLLECT], 0.54, 0.6));
+    for (const { step, first, second, from, to } of entries) {
+      first.fade(collecting * landed(step));
+      second.position.lerpVectors(from, to, sorting);
+      second.fade(collecting * during(inner[COLLECT], 0.55, 0.57));
+    }
 
     // The lattice of the last updated point is enlarged; the one before it returns.
     const updates = solve.flatMap((s, i) => (s.set && i <= solving ? [i] : [])),
@@ -1420,8 +1578,10 @@
         row.descriptions[1].fade(marked * split);
         for (const { mesh, was, is } of row.rings) mesh.fade(marked * mix(was, is, split));
         row.lane.visible = T > 1.3 && !(T > 6.6 && T < 8.4);
-        for (const { marble, step: k } of row.marbles) {
-          const o = visited(k) * concrete;
+        for (const { marble, step: k, y, rim } of row.marbles) {
+          const o = visited(k) * concrete * gathered(k);
+          marble.position.y = y + (T > 3.45 ? (1 - landed(k)) * 3 : 0);
+          rim?.fade(collecting * during(inner[COLLECT], 0.5, 0.58));
           marble.visible = o > 0.01;
           marble.scale.setScalar(Math.max(0.001, o));
         }
@@ -1443,9 +1603,12 @@
           tint(status?.stale ? 0xffa24d : 0xc99bea),
           status?.stale || status?.busy ? working : writing,
         );
+      if (key === "two/pp1") node.slab.material.color.lerp(tint(0xffd98a), collecting);
     }
-    for (const { marble, step } of guests) {
-      const o = visited(step) * (1 - during(T, 4.3, 4.45));
+    for (const { marble, step, rim } of guests) {
+      const o = visited(step) * (1 - during(T, 4.3, 4.45)) * gathered(step);
+      marble.position.y = 0.37 + (T > 3.45 ? (1 - landed(step)) * 3 : 0);
+      rim.fade(collecting * during(inner[COLLECT], 0.5, 0.58));
       marble.visible = o > 0.01;
       marble.scale.setScalar(Math.max(0.001, o));
     }
@@ -1480,7 +1643,11 @@
           ? (seconds * 2) % (run.length + 1)
           : firstRun,
       T > 4.7,
-      T > 1.3 && !(T > 4.2 && T < 4.8) && !(T > 5.35 && T < 8.8) && T < 10.1,
+      T > 1.3 &&
+        !(T > 3.4 && T < 3.8) &&
+        !(T > 4.2 && T < 4.8) &&
+        !(T > 5.35 && T < 8.8) &&
+        T < 10.1,
     );
     const wallStays = 1 - during(T, 3.15, 3.55);
     terms.forEach(({ card, links, leaves, born }, i) => {
@@ -1631,8 +1798,8 @@
       s.scale.setScalar(mix(1, 1.3, during(T, 9.4, 10)));
     });
 
-    const i = Math.min(Math.floor(T), last - 1),
-      f = ease(clamp((T - i - 0.15) / 0.8));
+    const i = Math.min(resting, last - 1),
+      f = resting === last ? 1 : ease(clamp((onward - 0.15) / 0.8));
     const [eyeA, targetA] = shotAt(i, inner[i]),
       [eyeB, targetB] = shotAt(i + 1, inner[i + 1]);
     const target = targetA.clone().lerp(targetB, f);
@@ -1662,7 +1829,8 @@
     const inner = dwell.map((d, i) =>
       i < scene ? 1 : i > scene ? 0 : d ? clamp((s - starts[i]) / d) : 0,
     );
-    return { T: Math.min(last, scene + clamp(beyond)), inner };
+    const onward = scene === last ? 0 : clamp(beyond);
+    return { T: mix(REST[scene], REST[scene + 1] ?? REST[last], onward), scene, onward, inner };
   };
   // Where the arrow keys stop: every scene, and the moments that matter in the long ones.
   const moments = {
@@ -1670,6 +1838,8 @@
     [TRACE]: [CALL, BACK, AGAIN, END, run.length - 1].map(
       (step) => (step + 0.6 + 0.6) / (run.length + 0.3),
     ),
+    [STEPS]: [firstReturn / (sourceRun.length - 1), 1],
+    [COLLECT]: [0.5, 1],
     [SETS]: [1],
     [DUTIES]: duties.map((_, k) => (k + 0.88) / duties.length),
     [SYSTEM]: [0.3, 0.63, 1],
