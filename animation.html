@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Voblint Animation: How a Sound Static Analyzer Works</title>
+  <link rel="sitemap" type="application/xml" href="sitemap.xml">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <meta name="twitter:image" content="https://manuellerchner.github.io/Voblint-Verification-Master-Thesis/assets/animation-overview.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta property="og:image" content="https://manuellerchner.github.io/Voblint-Verification-Master-Thesis/assets/animation-overview.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Program points as tiles with number lines. Every marble, a value from a real run, lies inside the ring of its abstract value.">
+  <meta name="twitter:image:alt" content="Program points as tiles with number lines. Every marble, a value from a real run, lies inside the ring of its abstract value.">
+  <meta property="og:locale" content="en_US">
+  <meta name="author" content="Manuel Lerchner">
+  <meta property="og:url" content="https://manuellerchner.github.io/Voblint-Verification-Master-Thesis/animation.html">
+  <meta property="og:site_name" content="Voblint">
+  <meta property="og:type" content="website">
+  <meta name="twitter:description" content="A 3D animation of abstract interpretation: follow a small program through its control-flow graph, traces, equations and solver to a proved verdict.">
+  <meta name="twitter:title" content="Voblint Animation: How a Sound Static Analyzer Works">
+  <meta property="og:description" content="A 3D animation of abstract interpretation: follow a small program through its control-flow graph, traces, equations and solver to a proved verdict.">
+  <meta property="og:title" content="Voblint Animation: How a Sound Static Analyzer Works">
+  <meta name="description" content="A 3D animation of abstract interpretation: follow a small program through its control-flow graph, traces, equations and solver to a proved verdict.">
+  <link rel="canonical" href="https://manuellerchner.github.io/Voblint-Verification-Master-Thesis/animation.html">
+  <link rel="icon" href="assets/favicon.png">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+  <link rel="stylesheet" href="style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="animation.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" defer></script>
+  <script src="highlight.js" type="module"></script>
+  <script src="animation-data.js" defer></script>
+  <script src="animation.js" defer></script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "LearningResource",
+    "@id": "https://manuellerchner.github.io/Voblint-Verification-Master-Thesis/animation.html#resource",
+    "url": "https://manuellerchner.github.io/Voblint-Verification-Master-Thesis/animation.html",
+    "name": "Voblint Animation: How a Sound Static Analyzer Works",
+    "description": "A 3D animation of abstract interpretation: follow a small program through its control-flow graph, traces, equations and solver to a proved verdict.",
+    "image": "https://manuellerchner.github.io/Voblint-Verification-Master-Thesis/assets/animation-overview.png",
+    "inLanguage": "en",
+    "learningResourceType": "Interactive visualization",
+    "isAccessibleForFree": true,
+    "author": {
+      "@type": "Person",
+      "name": "Manuel Lerchner"
+    },
+    "about": [
+      "Abstract interpretation",
+      "Static program analysis",
+      "Collecting semantics",
+      "Context sensitivity",
+      "Fixpoint computation",
+      "Isabelle/HOL"
+    ],
+    "isPartOf": {
+      "@id": "https://manuellerchner.github.io/Voblint-Verification-Master-Thesis/#article"
+    }
+  }
+  </script>
+</head>
+<body class="animation-page">
+  <nav class="site-nav" aria-label="Site">
+    <div class="page-shell site-nav-inner">
+      <a class="site-brand" href="index.html">
+        <img src="assets/favicon.png" alt="" width="28" height="28">
+        <span>Voblint</span>
+      </a>
+      <ul class="site-links">
+        <li><a href="index.html">How it works</a></li>
+        <li><a href="animation.html" aria-current="page">Animation</a></li>
+        <li><a href="profiling.html">Profiling</a></li>
+        <li><a href="proof-map.html">Proof map</a></li>
+        <li><a href="formalization.pdf">Formalization</a></li>
+        <li><a href="thesis.pdf">Thesis</a></li>
+        <li><a href="paper.pdf">Paper</a></li>
+        <li><a href="slides.pdf">Slides</a></li>
+        <li class="site-actions">
+          <a class="nav-icon" href="https://github.com/ManuelLerchner/Voblint-Verification-Master-Thesis" target="_blank" rel="noreferrer" title="GitHub">
+            <i class="fa-brands fa-github" aria-hidden="true"></i><span class="visually-hidden">GitHub</span>
+          </a>
+          <a class="nav-cta" href="playground.html">
+            <i class="fa-solid fa-play" aria-hidden="true"></i> Playground
+          </a>
+        </li>
+      </ul>
+    </div>
+  </nav>
+
+<canvas id="stage" aria-hidden="true"></canvas>
+<main id="film">
+  <section><div class="card first">
+    <h1>The shape of soundness</h1>
+    <p>How can a tool say something true about every run of a program without running it? Scroll to follow one small program through Voblint, a static analyzer proved sound in Isabelle/HOL.</p>
+    <p class="hint">Scroll, use the ← → keys, or press Play.</p>
+  </div></section>
+  <section style="--dwell: 3"><div class="card">
+    <h2>The program takes steps</h2>
+    <p>First, what does a program <em>do</em>? The relation <b>pstep</b> defines it, one small step at a time. It works on three things: the code <i>c</i> still to run, the store <i>s</i>, and the stack <i>K</i> of calls that wait for a result.</p>
+    <p class="formula">(c, s, K) →<sub>p</sub> (c′, s′, K′)</p>
+    <p>A call pushes a frame with the caller’s store and the variable that gets the result. A return pops it. The final theorem speaks about these steps.</p>
+    <p class="hint">The film stops once per line. pstep takes smaller steps.</p>
+  </div></section>
+  <section><div class="card">
+    <h2>The code becomes a graph</h2>
+    <p>Voblint compiles the program into a control-flow graph with one tile per program point. <code data-lang="vimp">main</code> is on the left and <code data-lang="vimp">count</code>, with its loop, on the right.</p>
+    <p>A proof shows that whatever the source program does, the graph can do too. So it is enough to analyze the graph.</p>
+  </div></section>
+  <section style="--dwell: 1.5"><div class="card">
+    <h2>A run moves two marbles</h2>
+    <p>Each tile now carries a number line per variable. The two marbles are one execution: each sits at the current value of its variable. The run calls <code data-lang="vimp">count(2)</code>, then <code data-lang="vimp">count(1)</code>, and leaves smaller marbles behind, the values the variables really had there.</p>
+    <p>At the start, <code data-lang="vimp">a</code> and <code data-lang="vimp">b</code> can hold anything, so several gray marbles stand in for all the possible values.</p>
+  </div></section>
+  <section style="--dwell: 4"><div class="card">
+    <h2>A run is a tree of calls</h2>
+    <p>The proof records the same run as an <em>activation trace</em>. <code data-lang="vimp">main</code> starts as <b>Root</b>. Each <b>Call</b> points back to its caller and keeps the value it was entered with. Each <b>Resume</b> joins the caller with the finished call.</p>
+    <pre class="state" id="trace-state"></pre>
+    <p>The analyzer never builds these traces. They exist only in the proof.</p>
+  </div></section>
+  <section style="--dwell: 3.5"><div class="card">
+    <h2>Collect everything that can happen</h2>
+    <p>Stop a run at any step and you have a trace. It ends at one point, with one store. 𝒞(<i>v</i>) collects the stores of all traces that end at <i>v</i>, over all runs:</p>
+    <p class="formula">𝒞(v) = { store(t) | t ends at v }</p>
+    <p>𝒜(<i>v</i>, <i>c</i>) keeps only the traces in context <i>c</i>. Here the context is the value <code data-lang="vimp">count</code> was called with: blue for 2, orange for 1. Together they give everything back:</p>
+    <p class="formula">𝒞(v) = ⋃<sub>c</sub> 𝒜(v, c)</p>
+    <p>An analysis is sound if it misses none of these stores.</p>
+  </div></section>
+  <section style="--dwell: 3"><div class="card">
+    <h2>Finite descriptions of infinite sets</h2>
+    <p>Voblint never sees the marbles. It computes <em>abstract values</em>: short descriptions that each stand for a whole set of numbers. The set can be infinite, and it can have gaps: the congruence domain writes 2ℤ for all even numbers.</p>
+    <p>This film uses intervals. Each tile gets one description per variable, with a ring around every number it stands for.</p>
+    <p>Both calls share one copy of <code data-lang="vimp">count</code>. The argument is 2 and then 1, so the lower bound of <code data-lang="vimp">n</code> drops and widening pushes it to −∞. The result can be anything from 0 to 2. That is correct but too coarse: both checks stay <b class="unknown">UNKNOWN</b>.</p>
+  </div></section>
+  <section><div class="card">
+    <h2>One copy per calling context</h2>
+    <p>𝒜(<i>v</i>, <i>c</i>) already kept the two calls apart. Now the analyzer does too: <code data-lang="vimp">count</code> gets one copy per argument, <code data-lang="vimp">n = 2</code> in blue, <code data-lang="vimp">n = 1</code> in orange.</p>
+    <p>Each copy now returns a single value, and both checks become <b class="proved">PROVED</b>. Where do such descriptions come from, and why should we believe them?</p>
+  </div></section>
+  <section style="--dwell: 4"><div class="card">
+    <h2>Every edge becomes an inequality</h2>
+    <p>Erase the descriptions. Each point <i>v</i> in context <i>c</i> gets an unknown σ(<i>v</i>, <i>c</i>). To cover every real store, the inequalities must meet five obligations:</p>
+    <ol id="obligations">
+      <li><b>Init</b> The start covers every initial store.</li>
+      <li><b>Intra</b> A step along an edge stays covered.</li>
+      <li><b>Call</b> Entering a function stays covered.</li>
+      <li><b>Return</b> Caller and result, combined, stay covered.</li>
+      <li><b>Total</b> Every call has a context to go to.</li>
+    </ol>
+  </div></section>
+  <section style="--dwell: 5"><div class="card wide">
+    <h2>One equation per point and context</h2>
+    <p>Every arrow into a point adds one part to its right side. Read ⊒ as “covers”, ⟦…⟧ as the effect of an edge and ⊔ as the smallest interval around both.</p>
+    <div class="equations"></div>
+  </div></section>
+  <section style="--dwell: 5"><div class="card wide">
+    <h2>The solver works backwards</h2>
+    <pre class="state" id="solver-state"></pre>
+    <div class="equations"></div>
+    <div class="solve" role="group" aria-label="Solver controls">
+      <button id="solve-play" type="button">Pause</button>
+      <button id="solve-back" type="button" aria-label="One solver step back">−1</button>
+      <button id="solve-step" type="button" aria-label="One solver step forward">+1</button>
+      <input id="solve-seek" type="range" min="0" value="0" aria-label="Solver step">
+      <button id="solve-speed" type="button" aria-label="Solver speed">1×</button>
+    </div>
+  </div></section>
+  <section><div class="card">
+    <h2>No marble outside its set</h2>
+    <p>This is soundness. γ turns a description back into the set it stands for. No store in 𝒜(<i>v</i>, <i>c</i>) may be missing from it:</p>
+    <p class="formula">𝒜(v, c) ⊆ γ(σ(v, c))</p>
+    <p>The five obligations are what the proof of this needs. A description may cover more than necessary, which costs precision. It may never miss a value.</p>
+  </div></section>
+  <section><div class="card">
+    <h2>So the verdict holds</h2>
+    <p>Every value of <code data-lang="vimp">a</code> at the first check lies in [2, 2], so <code data-lang="vimp">a == 2</code> holds whenever a run gets there. Isabelle checks this argument once, for every program and every configuration.</p>
+    <p>It covers finite runs, whenever the analyzer returns a report. That it always finishes is not proved.</p>
+  </div></section>
+  <section style="--dwell: 4"><div class="card">
+    <h2>Back to the code</h2>
+    <p>Each bracket shows the value Voblint found for an expression. Inside <code data-lang="vimp">count</code>, blue is for <code data-lang="vimp">n = 2</code> and orange for <code data-lang="vimp">n = 1</code>. Both checks are <b class="proved">PROVED</b>.</p>
+    <p>The same values answer other questions. In the two new lines, <code data-lang="vimp">b</code> is [1,1], so <code data-lang="vimp">10 / b</code> gets no warning, and a theorem says that no run divides by zero there. <code data-lang="vimp">a - 2</code> can only be 0, so that division is reported.</p>
+    <p>With one shared copy of <code data-lang="vimp">count</code>, <code data-lang="vimp">10 / b</code> would get a warning too.</p>
+    <p><a class="next" href="proof-galaxy.html">See everything the proof rests on: the proof galaxy</a></p>
+  </div></section>
+</main>
+<noscript><p>This animation needs JavaScript. You can read the <a href="index.html">explainer</a> without it.</p></noscript>
+<nav id="controls" aria-label="Film controls">
+  <button id="prev" type="button" aria-label="Previous scene">←</button>
+  <button id="play" type="button">Play</button>
+  <button id="next" type="button" aria-label="Next scene">→</button>
+</nav>
+</body>
+</html>

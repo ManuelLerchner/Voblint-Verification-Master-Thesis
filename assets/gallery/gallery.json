@@ -1,0 +1,68 @@
+{
+  "animation-overview": {
+    "width": 1200,
+    "height": 630,
+    "sources": {
+      "pages/animation.html": "8e2f7a8e921c2b9c06a70f88964649302acd1d8a29cc444e2aee61d9b60bb2fb",
+      "pages/animation.css": "7647d5e792b9c17d43942d89068a962ac8ec4049f1669aa5a73b48e6b49ca00e",
+      "pages/animation.js": "ef456beaa336b1d00b7ad1b164002d6a8661b292315f05ebf09b83d40419f2cd",
+      "pages/animation-data.js": "a210c14ef9368d30afa6848f08d7342d4ab46ba3a7505306a2ad07d1849b336c"
+    },
+    "image": "c664b5a4d4e53d4b400237f3eef296e7c29269af9ee5a31a7dd5b974c81fba60"
+  },
+  "proof-galaxy-overview": {
+    "width": 1200,
+    "height": 630,
+    "sources": {
+      "pages/proof-galaxy.html": "e4186b67aa20f46c80b13a9190260ef61fbd76da85924f22bd251fbdd3c72234",
+      "pages/proof-galaxy.css": "6600010488f57be29031b701f1e6cfc57c99988729d86da8ff2dada54097848c",
+      "pages/proof-galaxy.js": "0cba14ad2b114b1a740e642b0409b483a2d32c64299b84ac4593cc05a36be047"
+    },
+    "image": "96a7e43072b3aeed050665fd096fba5cda93623fe931c04df84a5c7fcef6ce43"
+  },
+  "abstract-interpretation-vs-testing": {
+    "width": 1613,
+    "height": 624,
+    "sources": {
+      "markup": "3c06230e7c4b7eff32257c9cee686fdb486928231199f362e24cae943f152afb",
+      "pages/figures/runs.css": "67c6669a5509fa440c11dbf4a25308a8446db86fc1ba18205b7f0aef637f7578"
+    },
+    "image": "120e8f1af94963818ae56339e8a8bb5aa724ffe5295fca3c427f73c8f250f1d6"
+  },
+  "program-to-control-flow-graph": {
+    "width": 1538,
+    "height": 735,
+    "sources": {
+      "markup": "d10bbc1d2a476a0b51566a7731b106983d02d5093a2d6b72048329f937612379",
+      "pages/figures/source-morph.css": "8ac2df13a660cceed2bdf8500ca9e28c5191f2a527ddb5547b401ca8ad5bd683"
+    },
+    "image": "f868fb7f6b09ecd373a71a35bc165656c5c93fcd8e0bc06a0a51c7a1e2852248"
+  },
+  "activation-trace-nested-calls": {
+    "width": 1613,
+    "height": 779,
+    "sources": {
+      "markup": "806251131b6957ac5df764ea895dae94158d3c2917e8f16178a4bfd123fa2435",
+      "pages/figures/nest.css": "3a14a97624fd0239d171b4b2e690730579dd56a948714931a2f287ff6d0a9b1d"
+    },
+    "image": "cb52454c7fd93cf281a20c6a9d08405533bef273f707879c4e892ffa0134d46c"
+  },
+  "calling-contexts-interval-analysis": {
+    "width": 1613,
+    "height": 885,
+    "sources": {
+      "markup": "55352b776aef8d49716e03d4a7c36d1623308f7dac62589dcafcbcda6e728f1c",
+      "pages/figures/context.css": "5d9a867d79333ad989d6bad0131dbed7666c7664c34d78158b5da1db77664c32"
+    },
+    "image": "4cd34a74ffabf99ba899854800ec27828b665fe56e028cff5ee8137ae220b06a"
+  },
+  "verified-static-analyzer-trust-boundary": {
+    "width": 1613,
+    "height": 602,
+    "sources": {
+      "markup": "b0fae3ab4518677fcb1f9ed85719e92d9a72a8965d757010845d43b7e92a9718",
+      "pages/figures/trust.css": "35f0a07def9c56854ab3f6911b902cc7095474fbdba280185ee91244bedf6bbe"
+    },
+    "image": "a4b7fed5e2f853c4719a446894a7b6a1d63778146c5f3a4a7c0b54ea8690a621"
+  }
+}
