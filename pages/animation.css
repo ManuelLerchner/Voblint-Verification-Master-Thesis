@@ -103,6 +103,8 @@ section:last-child .card {
   font:
     500 0.9em "JetBrains Mono",
     monospace;
+  /* Keeps == and := as separate signs. */
+  font-variant-ligatures: none;
 }
 #film .hint {
   font-size: 15px;
@@ -154,6 +156,8 @@ section:last-child .card {
   font:
     500 14px / 1.5 "JetBrains Mono",
     monospace;
+  /* Keeps == and := as separate signs. */
+  font-variant-ligatures: none;
   white-space: pre-wrap;
 }
 #obligations {
@@ -204,6 +208,8 @@ section:last-child .card {
   font:
     500 11.5px / 1.6 "JetBrains Mono",
     monospace;
+  /* Keeps == and := as separate signs. */
+  font-variant-ligatures: none;
 }
 #film .equations h3 {
   margin: 5px 0 1px;

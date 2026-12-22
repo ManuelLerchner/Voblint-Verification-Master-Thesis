@@ -24,6 +24,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="animation.css">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" defer></script>
+  <script src="highlight.js" type="module"></script>
   <script src="animation-data.js" defer></script>
   <script src="animation.js" defer></script>
 </head>
@@ -64,17 +65,17 @@
   </div></section>
   <section><div class="card">
     <h2>The code becomes a graph</h2>
-    <p>Voblint compiles the program into a control-flow graph with one tile per program point. <code>main</code> is on the left and <code>count</code>, with its loop, on the right.</p>
+    <p>Voblint compiles the program into a control-flow graph with one tile per program point. <code data-lang="vimp">main</code> is on the left and <code data-lang="vimp">count</code>, with its loop, on the right.</p>
     <p>A proof shows that whatever the source program does, the graph can do too. So it is enough to analyze the graph.</p>
   </div></section>
   <section style="--dwell: 1.5"><div class="card">
     <h2>A run moves two marbles</h2>
-    <p>Each tile now carries a number line per variable. The two marbles are one execution: each sits at the current value of its variable. The run calls <code>count(2)</code>, then <code>count(1)</code>, and leaves smaller marbles behind, the values the variables really had there.</p>
-    <p>At the start, <code>a</code> and <code>b</code> can hold anything, so several gray marbles stand in for all the possible values.</p>
+    <p>Each tile now carries a number line per variable. The two marbles are one execution: each sits at the current value of its variable. The run calls <code data-lang="vimp">count(2)</code>, then <code data-lang="vimp">count(1)</code>, and leaves smaller marbles behind, the values the variables really had there.</p>
+    <p>At the start, <code data-lang="vimp">a</code> and <code data-lang="vimp">b</code> can hold anything, so several gray marbles stand in for all the possible values.</p>
   </div></section>
   <section style="--dwell: 4"><div class="card">
     <h2>A run is a tree of calls</h2>
-    <p>The proof records the same run as an <em>activation trace</em>. <code>main</code> starts as <b>Root</b>. Each <b>Call</b> points back to its caller and keeps the value it was entered with. Each <b>Resume</b> joins the caller with the finished call.</p>
+    <p>The proof records the same run as an <em>activation trace</em>. <code data-lang="vimp">main</code> starts as <b>Root</b>. Each <b>Call</b> points back to its caller and keeps the value it was entered with. Each <b>Resume</b> joins the caller with the finished call.</p>
     <pre class="state" id="trace-state"></pre>
     <p>The analyzer never builds these traces. They exist only in the proof.</p>
   </div></section>
@@ -82,11 +83,11 @@
     <h2>Finite descriptions of infinite sets</h2>
     <p>Voblint never sees the marbles. It computes <em>abstract values</em>: short descriptions that each stand for a whole set of numbers. The set can be infinite, and it can have gaps: the congruence domain writes 2ℤ for all even numbers.</p>
     <p>This film uses intervals. Each tile gets one description per variable, with a ring around every number it stands for.</p>
-    <p>Both calls share one copy of <code>count</code>. The argument is 2 and then 1, so the lower bound of <code>n</code> drops and widening pushes it to −∞. The result can be anything from 0 to 2. That is correct but too coarse: both checks stay <b class="unknown">UNKNOWN</b>.</p>
+    <p>Both calls share one copy of <code data-lang="vimp">count</code>. The argument is 2 and then 1, so the lower bound of <code data-lang="vimp">n</code> drops and widening pushes it to −∞. The result can be anything from 0 to 2. That is correct but too coarse: both checks stay <b class="unknown">UNKNOWN</b>.</p>
   </div></section>
   <section><div class="card">
     <h2>One copy per calling context</h2>
-    <p>With entry-state contexts, <code>count</code> splits into one copy per argument: <code>n = 2</code> in blue, <code>n = 1</code> in orange. The value a call was entered with picks the copy.</p>
+    <p>With entry-state contexts, <code data-lang="vimp">count</code> splits into one copy per argument: <code data-lang="vimp">n = 2</code> in blue, <code data-lang="vimp">n = 1</code> in orange. The value a call was entered with picks the copy.</p>
     <p>Each copy now returns a single value, and both checks become <b class="proved">PROVED</b>. Where do such descriptions come from, and why should we believe them?</p>
   </div></section>
   <section style="--dwell: 4"><div class="card">
@@ -125,14 +126,14 @@
   </div></section>
   <section><div class="card">
     <h2>So the verdict holds</h2>
-    <p>Every value of <code>a</code> at the first check lies in [2, 2], so <code>a == 2</code> holds whenever a run gets there. Isabelle checks this argument once, for every program and every configuration.</p>
+    <p>Every value of <code data-lang="vimp">a</code> at the first check lies in [2, 2], so <code data-lang="vimp">a == 2</code> holds whenever a run gets there. Isabelle checks this argument once, for every program and every configuration.</p>
     <p>It covers finite runs, whenever the analyzer returns a report. That it always finishes is not proved.</p>
   </div></section>
   <section style="--dwell: 2.5"><div class="card">
     <h2>Back to the code</h2>
     <p>The solved values now answer questions about the source. Both checks are <b class="proved">PROVED</b>.</p>
-    <p>They answer others too. Add two divisions, and Voblint looks at each divisor. <code>b</code> is [1, 1], so <code>10 / b</code> gets no warning, and a theorem says that no run divides by zero there. <code>a - 2</code> can only be 0, so the second division is reported.</p>
-    <p>With one shared copy of <code>count</code>, <code>b</code> would be [0, 2] and <code>10 / b</code> would get a warning as well.</p>
+    <p>They answer others too. Add two divisions, and Voblint looks at each divisor. <code data-lang="vimp">b</code> is [1, 1], so <code data-lang="vimp">10 / b</code> gets no warning, and a theorem says that no run divides by zero there. <code data-lang="vimp">a - 2</code> can only be 0, so the second division is reported.</p>
+    <p>With one shared copy of <code data-lang="vimp">count</code>, <code data-lang="vimp">b</code> would be [0, 2] and <code data-lang="vimp">10 / b</code> would get a warning as well.</p>
     <p><a class="next" href="proof-galaxy.html">See everything the proof rests on: the proof galaxy</a></p>
   </div></section>
 </main>

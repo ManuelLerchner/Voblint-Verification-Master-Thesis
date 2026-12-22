@@ -116,7 +116,16 @@
     const c = document.createElement("canvas");
     let g = c.getContext("2d");
     g.font = font;
-    c.width = Math.ceil(g.measureText(string).width) + 16 + 2 * pad;
+    // Code is drawn one character at a time, or the font would merge == into one sign.
+    const runs = typeof string === "string" ? [{ text: string, color }] : string,
+      pieces = runs.flatMap((run) =>
+        (font.includes("Mono") ? [...run.text] : [run.text]).map((piece) => ({
+          piece,
+          color: run.color,
+          width: g.measureText(piece).width,
+        })),
+      );
+    c.width = Math.ceil(pieces.reduce((sum, { width }) => sum + width, 0)) + 16 + 2 * pad;
     c.height = 84 + pad;
     g = c.getContext("2d");
     if (fill) {
@@ -124,9 +133,13 @@
       g.fillRect(0, 0, c.width, c.height);
     }
     g.font = font;
-    g.fillStyle = color;
     g.textBaseline = "middle";
-    g.fillText(string, 8 + pad, c.height / 2 + 3);
+    let x = 8 + pad;
+    for (const { piece, color, width } of pieces) {
+      g.fillStyle = color;
+      g.fillText(piece, x, c.height / 2 + 3);
+      x += width;
+    }
     const map = new THREE.CanvasTexture(c);
     map.anisotropy = 8;
     map.minFilter = THREE.LinearFilter;
@@ -515,6 +528,15 @@
   };
 
   // ---------------------------------------------------------------- the source
+  // Colored like every other VIMP program on the site.
+  const { tokenize } = await import("./code-tokens.js");
+  const palette = getComputedStyle(document.documentElement);
+  const TOKENS = { function: "ctor", variableName: "name", punctuation: "punct" };
+  const code = (line) =>
+    tokenize("vimp", line).map(({ text, type }) => ({
+      text,
+      color: palette.getPropertyValue(`--tok-${TOKENS[type] ?? type ?? "name"}`).trim(),
+    }));
   const landing = {
     0: "two/entry_count",
     1: "two/pp0",
@@ -531,14 +553,7 @@
   sheet.position.set(0, 3.8, -0.2);
   scene.add(sheet);
   const lines = FILM.source.map((line, i) => {
-    const mesh = text(line.trimStart() || " ", {
-      height: 0.52,
-      color: /check/.test(line)
-        ? css(COLOR.good)
-        : /^fun|return/.test(line.trim())
-          ? css(COLOR.two)
-          : "#17191a",
-    });
+    const mesh = text(code(line.trimStart() || " "), { height: 0.52 });
     const indent = (line.length - line.trimStart().length) * 0.24;
     const home = V(-5.6 + indent + mesh.width / 2, 7.5 - i * 0.57, 0);
     mesh.renderOrder = 1;
@@ -549,7 +564,7 @@
 
   // For the ending, the same program with two divisions before its last brace.
   const added = FILM.divide.source.slice(lines.length - 1, -1).map((line, i, { length }) => {
-    const mesh = text(line.trim(), { height: 0.52, color: "#17191a" });
+    const mesh = text(code(line.trim()), { height: 0.52 });
     mesh.position.set(-5.12 + mesh.width / 2, lines.at(-1).home.y + (length - i) * 0.57, 0);
     mesh.renderOrder = 1;
     scene.add(mesh);
