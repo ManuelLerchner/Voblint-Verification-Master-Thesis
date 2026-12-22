@@ -25,7 +25,6 @@ globalThis.FILM = {
           n: "[1,2]",
           i: "[0,1]",
         },
-        dead: false,
       },
       count_pp1_ctx0: {
         point: "pp1",
@@ -34,7 +33,6 @@ globalThis.FILM = {
           n: "[-∞,2]",
           i: "[0,2]",
         },
-        dead: false,
       },
       count_pp3_ctx0: {
         point: "pp3",
@@ -43,13 +41,6 @@ globalThis.FILM = {
           n: "[-∞,2]",
           i: "[0,2]",
         },
-        dead: false,
-      },
-      count_pp4_ctx0: {
-        point: "pp4",
-        context: "count / unit",
-        state: {},
-        dead: true,
       },
       count_exit_count_ctx0: {
         point: "exit_count",
@@ -58,7 +49,6 @@ globalThis.FILM = {
           n: "[-∞,2]",
           i: "[0,2]",
         },
-        dead: false,
       },
       main_pp8_ctx0: {
         point: "pp8",
@@ -67,7 +57,6 @@ globalThis.FILM = {
           a: "[0,2]",
           b: "[0,2]",
         },
-        dead: false,
       },
       main_pp9_ctx0: {
         point: "pp9",
@@ -76,7 +65,6 @@ globalThis.FILM = {
           a: "[0,2]",
           b: "[0,2]",
         },
-        dead: false,
       },
       main_exit_main_ctx0: {
         point: "exit_main",
@@ -85,7 +73,6 @@ globalThis.FILM = {
           a: "[0,2]",
           b: "[0,2]",
         },
-        dead: false,
       },
       count_pp0_ctx0: {
         point: "pp0",
@@ -94,7 +81,6 @@ globalThis.FILM = {
           n: "[-∞,2]",
           i: "⊤",
         },
-        dead: false,
       },
       main_pp5_ctx0: {
         point: "pp5",
@@ -103,7 +89,6 @@ globalThis.FILM = {
           a: "⊤",
           b: "⊤",
         },
-        dead: false,
       },
       main_pp6_ctx0: {
         point: "pp6",
@@ -112,7 +97,6 @@ globalThis.FILM = {
           a: "[0,2]",
           b: "⊤",
         },
-        dead: false,
       },
       count_entry_count_ctx0: {
         point: "entry_count",
@@ -121,7 +105,6 @@ globalThis.FILM = {
           n: "[-∞,2]",
           i: "⊤",
         },
-        dead: false,
       },
       main_pp7_ctx0: {
         point: "pp7",
@@ -130,7 +113,6 @@ globalThis.FILM = {
           a: "[0,2]",
           b: "[0,2]",
         },
-        dead: false,
       },
       main_entry_main_ctx0: {
         point: "entry_main",
@@ -139,7 +121,6 @@ globalThis.FILM = {
           a: "⊤",
           b: "⊤",
         },
-        dead: false,
       },
     },
     checks: [
@@ -166,7 +147,6 @@ globalThis.FILM = {
           a: "[2,2]",
           b: "[1,1]",
         },
-        dead: false,
       },
       main_pp9_ctx0: {
         point: "pp9",
@@ -175,7 +155,6 @@ globalThis.FILM = {
           a: "[2,2]",
           b: "[1,1]",
         },
-        dead: false,
       },
       main_exit_main_ctx0: {
         point: "exit_main",
@@ -184,7 +163,6 @@ globalThis.FILM = {
           a: "[2,2]",
           b: "[1,1]",
         },
-        dead: false,
       },
       main_pp5_ctx0: {
         point: "pp5",
@@ -193,7 +171,6 @@ globalThis.FILM = {
           a: "⊤",
           b: "⊤",
         },
-        dead: false,
       },
       main_pp6_ctx0: {
         point: "pp6",
@@ -202,7 +179,6 @@ globalThis.FILM = {
           a: "[2,2]",
           b: "⊤",
         },
-        dead: false,
       },
       main_pp7_ctx0: {
         point: "pp7",
@@ -211,7 +187,6 @@ globalThis.FILM = {
           a: "[2,2]",
           b: "[1,1]",
         },
-        dead: false,
       },
       main_entry_main_ctx0: {
         point: "entry_main",
@@ -220,7 +195,6 @@ globalThis.FILM = {
           a: "⊤",
           b: "⊤",
         },
-        dead: false,
       },
       count_pp2_ctx0: {
         point: "pp2",
@@ -229,7 +203,6 @@ globalThis.FILM = {
           n: "[1,1]",
           i: "[0,0]",
         },
-        dead: false,
       },
       count_pp1_ctx0: {
         point: "pp1",
@@ -238,7 +211,6 @@ globalThis.FILM = {
           n: "[1,1]",
           i: "[0,1]",
         },
-        dead: false,
       },
       count_pp3_ctx0: {
         point: "pp3",
@@ -247,13 +219,6 @@ globalThis.FILM = {
           n: "[1,1]",
           i: "[1,1]",
         },
-        dead: false,
-      },
-      count_pp4_ctx0: {
-        point: "pp4",
-        context: "count / [1,1]",
-        state: {},
-        dead: true,
       },
       count_exit_count_ctx0: {
         point: "exit_count",
@@ -262,7 +227,6 @@ globalThis.FILM = {
           n: "[1,1]",
           i: "[1,1]",
         },
-        dead: false,
       },
       count_pp0_ctx0: {
         point: "pp0",
@@ -271,7 +235,6 @@ globalThis.FILM = {
           n: "[1,1]",
           i: "⊤",
         },
-        dead: false,
       },
       count_entry_count_ctx0: {
         point: "entry_count",
@@ -280,7 +243,6 @@ globalThis.FILM = {
           n: "[1,1]",
           i: "⊤",
         },
-        dead: false,
       },
       count_pp2_ctx1: {
         point: "pp2",
@@ -289,7 +251,6 @@ globalThis.FILM = {
           n: "[2,2]",
           i: "[0,1]",
         },
-        dead: false,
       },
       count_pp1_ctx1: {
         point: "pp1",
@@ -298,7 +259,6 @@ globalThis.FILM = {
           n: "[2,2]",
           i: "[0,2]",
         },
-        dead: false,
       },
       count_pp3_ctx1: {
         point: "pp3",
@@ -307,13 +267,6 @@ globalThis.FILM = {
           n: "[2,2]",
           i: "[2,2]",
         },
-        dead: false,
-      },
-      count_pp4_ctx1: {
-        point: "pp4",
-        context: "count / [2,2]",
-        state: {},
-        dead: true,
       },
       count_exit_count_ctx1: {
         point: "exit_count",
@@ -322,7 +275,6 @@ globalThis.FILM = {
           n: "[2,2]",
           i: "[2,2]",
         },
-        dead: false,
       },
       count_pp0_ctx1: {
         point: "pp0",
@@ -331,7 +283,6 @@ globalThis.FILM = {
           n: "[2,2]",
           i: "⊤",
         },
-        dead: false,
       },
       count_entry_count_ctx1: {
         point: "entry_count",
@@ -340,7 +291,6 @@ globalThis.FILM = {
           n: "[2,2]",
           i: "⊤",
         },
-        dead: false,
       },
     },
     checks: [
@@ -418,15 +368,10 @@ globalThis.FILM = {
         from: ["one/pp1"],
       },
     ],
-    "one/pp4": [],
     "one/exit_count": [
       {
         act: "return i",
         from: ["one/pp3"],
-      },
-      {
-        act: "return",
-        from: ["one/pp4"],
       },
     ],
     "one/pp0": [
@@ -458,15 +403,10 @@ globalThis.FILM = {
         from: ["two/pp1"],
       },
     ],
-    "two/pp4": [],
     "two/exit_count": [
       {
         act: "return i",
         from: ["two/pp3"],
-      },
-      {
-        act: "return",
-        from: ["two/pp4"],
       },
     ],
     "two/pp0": [
@@ -762,17 +702,6 @@ globalThis.FILM = {
       done: ["two/pp3"],
     },
     {
-      ask: "two/pp4",
-      from: "two/exit_count",
-      eq: ["two/pp4"],
-      stable_add: ["two/pp4"],
-    },
-    {
-      set: "two/pp4",
-      value: null,
-      done: ["two/pp4"],
-    },
-    {
       set: "two/exit_count",
       value: {
         a: "⊤",
@@ -998,17 +927,6 @@ globalThis.FILM = {
       done: ["one/pp3"],
     },
     {
-      ask: "one/pp4",
-      from: "one/exit_count",
-      eq: ["one/pp4"],
-      stable_add: ["one/pp4"],
-    },
-    {
-      set: "one/pp4",
-      value: null,
-      done: ["one/pp4"],
-    },
-    {
       set: "one/exit_count",
       value: {
         a: "⊤",
@@ -1064,4 +982,54 @@ globalThis.FILM = {
       done: ["main/exit_main"],
     },
   ],
+  divide: {
+    source: [
+      "fun count(n) {",
+      "  i = 0;",
+      "  while (i < n) {",
+      "    i = i + 1;",
+      "  }",
+      "  return i;",
+      "}",
+      "",
+      "fun main() {",
+      "  a = count(2);",
+      "  b = count(1);",
+      "  __voblint_check(a == 2);",
+      "  __voblint_check(b == 1);",
+      "  x = 10 / b;",
+      "  y = 10 / (a - 2);",
+      "}",
+    ],
+    checks: [
+      {
+        point: "pp7",
+        condition: "a == 2",
+        verdict: "PROVED",
+        state: "interval: a=[2,2]",
+      },
+      {
+        point: "pp8",
+        condition: "b == 1",
+        verdict: "PROVED",
+        state: "interval: b=[1,1]",
+      },
+    ],
+    split: {
+      15: {
+        severity: "ERROR",
+        message: "division by zero whenever this operation is evaluated: 10 / (a - 2)",
+      },
+    },
+    merged: {
+      14: {
+        severity: "WARNING",
+        message: "possible division by zero: 10 / b",
+      },
+      15: {
+        severity: "WARNING",
+        message: "possible division by zero: 10 / (a - 2)",
+      },
+    },
+  },
 };

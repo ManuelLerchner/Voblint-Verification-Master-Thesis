@@ -58,12 +58,16 @@ section::after {
   height: calc(var(--dwell, 0) * 170vh);
 }
 section:last-child {
-  height: 100vh;
+  height: calc(100vh + var(--dwell, 0) * 170vh);
 }
 section .card {
   position: sticky;
   top: calc(50vh + var(--nav, 0px) / 2);
   transform: translateY(-50%);
+}
+/* The page ends with the last scene; without this its end would push the card up. */
+section:last-child .card {
+  margin-bottom: -100vh;
 }
 .card {
   pointer-events: auto;

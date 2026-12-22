@@ -13,7 +13,12 @@ view is `proof-galaxy.html`.
 - the intervals, contexts and verdicts;
 - the equations, one per program point and context, from the edges of the graph
   snapshot. The script fails if they read other points than the solver's trace;
-- the solver's steps, from `--trace`.
+- the solver's steps, from `--trace`;
+- the verdicts and division reports of `data/animation/divide.vimp`, the same
+  program with two divisions, for the last scene.
+
+Program points that Voblint reports as unreachable are left out of the graph,
+the equations and the steps.
 
 The run's steps, stores and activation trace are written out in `animation.js`.
 The five obligations of `activation_coverage` are illustrated on single stores.

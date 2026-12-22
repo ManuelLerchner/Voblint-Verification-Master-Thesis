@@ -7,7 +7,9 @@
     main: 0x3c4446,
     two: 0x1f5fd0,
     one: 0xd9480f,
-    run: 0xffc400,
+    // The two variables of a function, in the order of their number lines.
+    first: 0x008f96,
+    second: 0xc92f86,
     value: 0x17191a,
     tile: 0xffffff,
     ground: 0xe4e7e6,
@@ -16,6 +18,7 @@
     unsure: 0x8a5a00,
     solver: 0x7a2fb5,
   };
+  const VERDICT = { PROVED: COLOR.good, REFUTED: COLOR.bad, UNKNOWN: COLOR.unsure };
   // Lighting happens in linear space; the palette is written in sRGB.
   const tint = (hex) => new THREE.Color(hex).convertSRGBToLinear();
   const css = (n) => `#${n.toString(16).padStart(6, "0")}`;
@@ -180,7 +183,7 @@
   // The copy for the second call slides out from behind the first one.
   const SHIFT = V(9.8, 0, 0);
   const mainPoints = ["entry_main", "pp5", "pp6", "pp7", "pp8", "pp9", "exit_main"];
-  const countPoints = ["entry_count", "pp0", "pp1", "pp2", "pp3", "pp4", "exit_count"];
+  const countPoints = ["entry_count", "pp0", "pp1", "pp2", "pp3", "exit_count"];
   const nodes = {};
   const addNode = (key, point, color, position, lanes, before, after) => {
     const group = new THREE.Group();
@@ -188,8 +191,7 @@
     const slab = box(7.2, 0.34, depth, solid(COLOR.tile));
     const edge = box(0.16, 0.36, depth + 0.02, solid(color));
     edge.position.x = -3.6;
-    const dead = after.dead;
-    const label = flat(text(point, { height: 0.5, color: dead ? "#8d9698" : css(color) }));
+    const label = flat(text(point, { height: 0.5, color: css(color) }));
     label.position.set(-3.4 + label.width / 2, 0.18, 0);
     group.add(slab, edge, label);
     const rows = lanes.map((name, i) => {
@@ -219,12 +221,12 @@
         marbles: [],
       };
     });
-    const bottom = flat(text(dead ? "⊥ unreachable" : "⊥", { height: 0.6, color: "#8d9698" }));
+    const bottom = flat(text("⊥", { height: 0.6, color: "#8d9698" }));
     bottom.position.set(1.6, 0.19, 0);
     group.add(bottom);
     group.position.copy(position);
     scene.add(group);
-    nodes[key] = { group, slab, bottom, dead, rows, point, color, home: position.clone() };
+    nodes[key] = { group, slab, bottom, rows, point, color, home: position.clone() };
   };
   mainPoints.forEach((p, i) => {
     addNode(
@@ -255,7 +257,7 @@
 
   const plate = (color, label) => {
     const group = new THREE.Group();
-    const slab = new THREE.Mesh(new THREE.BoxGeometry(8.9, 0.08, 16.6), solid(color, 0.14));
+    const slab = new THREE.Mesh(new THREE.BoxGeometry(8.9, 0.08, 14.4), solid(color, 0.14));
     slab.receiveShadow = true;
     const name = flat(
       text(label, {
@@ -266,7 +268,7 @@
         font: "800 64px Archivo, sans-serif",
       }),
     );
-    name.position.set(4.2 - name.width / 2, 0.06, 7.7);
+    name.position.set(4.2 - name.width / 2, 0.06, 6.6);
     group.add(slab, name);
     group.fade = (o) => {
       slab.material.opacity = 0.14 * o;
@@ -278,7 +280,7 @@
   };
   const plateTwo = plate(COLOR.two, "count, n = 2");
   const plateOne = plate(COLOR.one, "count, n = 1");
-  plateTwo.position.set(5.6, -0.3, 0.5);
+  plateTwo.position.set(5.6, -0.3, -0.6);
 
   // ---------------------------------------------------------------- edges
   const wire = (points, color, radius = 0.045) => {
@@ -371,7 +373,7 @@
         );
       } else if (steps === 1) {
         const loops = FILM.equations[from[0]].some((p) => p.from.includes(target));
-        connect(owner, target, from, act, down(a, b, COLOR[owner], nodes[from[0]].dead), (w) =>
+        connect(owner, target, from, act, down(a, b, COLOR[owner]), (w) =>
           between(a, b).add(V((loops ? 1 : -1) * (0.25 + w / 2), 0.02, 0)),
         );
       } else {
@@ -425,43 +427,68 @@
     ...["pp7", "pp8", "pp9", "exit_main"].map((p) => [`main/${p}`, { a: 2, b: 1 }, "a=2 b=1"]),
   ];
   const stepOf = (key) => run.findIndex(([k]) => k === key);
+  const PAIR = [COLOR.first, COLOR.second];
   const ANY = [-0.8, 0.3, 1.4, 2.5, 3.6, 4.3];
   run.forEach(([key, store], step) => {
-    for (const row of nodes[key].rows) {
+    nodes[key].rows.forEach((row, lane) => {
       const known = row.name in store;
       for (const value of known ? [store[row.name]] : ANY) {
-        const marble = ball(known ? 0.17 : 0.1, known ? COLOR.value : 0x7d8789);
+        const marble = ball(known ? 0.17 : 0.1, known ? PAIR[lane] : 0x7d8789);
         marble.position.set(laneX(value), known ? 0.37 : 0.3, row.z);
         nodes[key].group.add(marble);
         row.marbles.push({ marble, step });
       }
-    }
+    });
   });
   // While count is still shared, its second visit lands on the shared copy.
   const guests = run.flatMap(([key, store], step) =>
     key.startsWith("one/")
-      ? nodes[key.replace("one/", "two/")].rows.map((row) => {
-          const marble = ball(0.17, COLOR.value);
+      ? nodes[key.replace("one/", "two/")].rows.map((row, lane) => {
+          const marble = ball(0.17, PAIR[lane]);
           marble.position.set(laneX(store[row.name]), 0.37, row.z);
           row.lane.parent.add(marble);
           return { marble, step };
         })
       : [],
   );
-  const runner = ball(0.3, COLOR.run);
-  scene.add(runner);
-  const lamp = new THREE.PointLight(COLOR.run, 0.35, 5);
-  runner.add(lamp);
-  const placeRunner = (progress, split) => {
+  // The run itself: one ball per variable, at the value it has right now.
+  const NAMES = { main: ["a", "b"], count: ["n", "i"] };
+  const runners = PAIR.map((color, lane) => {
+    const body = ball(0.27, color);
+    const letters = Object.fromEntries(
+      Object.entries(NAMES).map(([owner, names]) => {
+        const letter = billboard(text(names[lane], { height: 0.5, color: "#ffffff" }));
+        letter.renderOrder = 7;
+        letter.material.depthTest = false;
+        scene.add(letter);
+        return [owner, letter];
+      }),
+    );
+    scene.add(body);
+    return { body, letters };
+  });
+  // Before its first assignment a variable may hold anything; the run picks this.
+  const UNSET = 3;
+  const placeRunners = (progress, split, visible) => {
     const p = clamp(progress, 0, run.length - 1);
     const i = Math.min(Math.floor(p), run.length - 2);
-    const stand = (k) => {
-      const key = split ? run[k][0] : run[k][0].replace("one/", "two/");
-      return nodes[key].group.position.clone().add(V(-0.8, 0.47, 0));
-    };
     const f = ease(p - i);
-    runner.position.lerpVectors(stand(i), stand(i + 1), f);
-    runner.position.y += Math.sin(Math.PI * f) * 1.1;
+    const owner = run[f < 0.5 ? i : i + 1][0].startsWith("main/") ? "main" : "count";
+    runners.forEach(({ body, letters }, lane) => {
+      const stand = (k) => {
+        const [name, store] = run[k],
+          { group, rows } = nodes[split ? name : name.replace("one/", "two/")],
+          row = rows[lane];
+        return group.position.clone().add(V(laneX(store[row.name] ?? UNSET), 0.46, row.z));
+      };
+      body.visible = visible;
+      body.position.lerpVectors(stand(i), stand(i + 1), f);
+      body.position.y += Math.sin(Math.PI * f) * 1.1;
+      for (const [who, letter] of Object.entries(letters)) {
+        letter.position.copy(body.position);
+        letter.fade(visible && who === owner ? 1 : 0);
+      }
+    });
   };
 
   // ---------------------------------------------------------------- the source
@@ -495,6 +522,36 @@
     scene.add(mesh);
     const key = landing[i];
     return { mesh, home, end: key && nodes[key].home.clone().add(V(1.45, 0.2, 0)) };
+  });
+
+  // For the ending, the same program with two divisions before its last brace.
+  const added = FILM.divide.source.slice(lines.length - 1, -1).map((line, i, { length }) => {
+    const mesh = text(line.trim(), { height: 0.52, color: "#17191a" });
+    mesh.position.set(-5.12 + mesh.width / 2, lines.at(-1).home.y + (length - i) * 0.57, 0);
+    mesh.renderOrder = 1;
+    scene.add(mesh);
+    return mesh;
+  });
+  // When each answer appears within the last scene.
+  const ANSWER_AT = [0.04, 0.18, 0.56, 0.76];
+  const answers = FILM.divide.source.flatMap((line, i) => {
+    const check = /check/.test(line) && FILM.divide.checks.find((c) => line.includes(c.condition)),
+      report = FILM.divide.split[i + 1];
+    if (!check && !line.includes("/")) return [];
+    const words = check
+      ? `${check.verdict}  ${check.state.replace("interval: ", "")}`
+      : report
+        ? `${report.severity}  division by zero`
+        : "no warning";
+    const mesh = text(words, {
+      height: 0.46,
+      color: "#ffffff",
+      fill: css(check ? VERDICT[check.verdict] : report ? COLOR.bad : COLOR.good),
+      pad: 12,
+    });
+    mesh.renderOrder = 2;
+    scene.add(mesh);
+    return [{ mesh, beside: lines[i]?.end ? lines[i].mesh : added[i - lines.length + 1] }];
   });
 
   // ---------------------------------------------------------------- the trace
@@ -604,14 +661,18 @@
       movers: [
         ["n", 2, 2],
         ["i", 0, 1],
-      ].map(([x, from, to]) => traveller(laneSpot("two/pp2", x, from), laneSpot("two/pp1", x, to))),
+      ].map(([x, from, to], lane) =>
+        traveller(laneSpot("two/pp2", x, from), laneSpot("two/pp1", x, to), PAIR[lane]),
+      ),
     },
     {
       equation: "σ(entry) ⊒ enter σ(pp5)",
       sign: V(1, 4.2, -7.5),
       boxes: ["two/entry_count"],
       from: "main/pp5",
-      movers: [traveller(spot("main/pp5", 3.3, 0.37), laneSpot("two/entry_count", "n", 2))],
+      movers: [
+        traveller(spot("main/pp5", 3.3, 0.37), laneSpot("two/entry_count", "n", 2), COLOR.first),
+      ],
     },
     {
       equation: "σ(pp6) ⊒ combine σ(pp5) σ(exit)",
@@ -619,8 +680,8 @@
       boxes: ["main/pp6"],
       from: "main/pp5",
       movers: [
-        traveller(laneSpot("main/pp5", "b", OTHER), laneSpot("main/pp6", "b", OTHER)),
-        traveller(laneSpot("two/exit_count", "i", 2), laneSpot("main/pp6", "a", 2), COLOR.two),
+        traveller(laneSpot("main/pp5", "b", OTHER), laneSpot("main/pp6", "b", OTHER), COLOR.second),
+        traveller(laneSpot("two/exit_count", "i", 2), laneSpot("main/pp6", "a", 2), COLOR.first),
       ],
     },
     {
@@ -982,7 +1043,6 @@
   let revealed = null;
 
   // ---------------------------------------------------------------- verdicts
-  const VERDICT = { PROVED: COLOR.good, REFUTED: COLOR.bad, UNKNOWN: COLOR.unsure };
   const sign = (words, color, height = 0.62) => {
     const group = new THREE.Group();
     const face = text(words, {
@@ -1031,6 +1091,7 @@
     [[0, V(5.2, 38.5, 20), V(5.2, 2.5, -3.6)]],
     [[0, V(13, 10, 10), V(5.4, 0.6, -1.6)]],
     [[0, V(4.6, 25, 33.5), V(5.2, 0.5, 0.4)]],
+    [[0, V(0, 5.6, 20.5), V(0, 4.4, 0)]],
   ];
   const shotAt = (scene, u) => {
     const keys = shots[scene],
@@ -1081,12 +1142,15 @@
     TRACE = 3,
     DUTIES = 6,
     SYSTEM = 7,
-    SOLVER = 8;
+    SOLVER = 8,
+    CLOSING = 11;
   const setText = (element, string) => {
     if (element.textContent !== string) element.textContent = string;
   };
   const pose = ({ T, inner }, seconds, clock) => {
-    const drawn = during(T, 0.12, 0.6);
+    // At the end the graph makes way for the source again.
+    const stays = 1 - during(T, 10.1, 10.55);
+    const drawn = during(T, 0.12, 0.6) * stays;
     const split = during(T, 4.3, 5);
     const boxes = during(T, 3.35, 4) * (1 - during(T, 5.35, 5.75)) + during(T, 8.15, 8.5);
     const runFades = 1 - during(T, 2.25, 2.6);
@@ -1107,17 +1171,32 @@
     const dutyFade = during(T, 5.8, 6) * (1 - during(T, 6.2, 6.5));
     const working = during(T, 7.5, 7.9) * (1 - during(T, 8.1, 8.45));
 
-    sheet.material.opacity = 0.999 * (1 - during(T, 0.15, 0.6));
+    const room = during(inner[CLOSING], 0.34, 0.48);
+    sheet.material.opacity = 0.999 * (1 - during(T, 0.15, 0.6) + during(T, 10.4, 10.7));
+    sheet.scale.y = 1 + (room * added.length * 0.57) / 8.6;
+    sheet.position.y = 3.8 + (room * added.length * 0.57) / 2;
     sheet.visible = sheet.material.opacity > 0.01;
     lines.forEach(({ mesh, home, end }, i) => {
-      const go = during(T, 0.15 + i * 0.035, 0.7 + i * 0.035);
+      const go =
+        during(T, 0.15 + i * 0.035, 0.7 + i * 0.035) *
+        (1 - during(T, 10.25 + i * 0.02, 10.7 + i * 0.02));
       if (end) {
         mesh.position.lerpVectors(home, end, go);
         mesh.position.y += Math.sin(Math.PI * go) * 2;
         mesh.rotation.x = (-Math.PI / 2) * go;
         mesh.scale.setScalar(mix(1, 0.58, go));
       } else mesh.position.copy(home);
-      mesh.fade(end ? 1 - during(T, 1.12, 1.3) : 1 - during(T, 0.15, 0.45));
+      if (i < lines.length - 1) mesh.position.y += room * added.length * 0.57;
+      mesh.fade(
+        end
+          ? 1 - during(T, 1.12, 1.3) + during(T, 10.2, 10.35)
+          : 1 - during(T, 0.15, 0.45) + during(T, 10.5, 10.8),
+      );
+    });
+    for (const mesh of added) mesh.fade(room);
+    answers.forEach(({ mesh, beside }, i) => {
+      mesh.position.set(0.95 + mesh.width / 2, beside.position.y, 0.05);
+      mesh.fade(during(inner[CLOSING], ANSWER_AT[i], ANSWER_AT[i] + 0.1));
     });
 
     // The lattice of the last updated point is enlarged; the one before it returns.
@@ -1152,7 +1231,7 @@
       const update = change ? during(solving - change.step, 0.35, 0.85) : 0;
       const inSolver = T > 7.2 && T < 8.5,
         leaving = during(T, 8.1, 8.45);
-      const glassy = node.dead ? 0 : inSolver ? leaving : clamp(boxes + inDuty);
+      const glassy = inSolver ? leaving : clamp(boxes + inDuty);
       const lift = key === focus ? (came === key ? 1 : arrive) : key === came ? 1 - arrive : 0;
       lattices[key].pose({
         lift: lift * working,
@@ -1171,7 +1250,7 @@
         );
         row.shell.position.set((laneX(lo) + laneX(hi)) / 2, 0.43, row.z);
         row.shell.fade(glassy);
-        row.lane.visible = T > 1.3 && !node.dead && !(T > 6.6 && T < 8.4);
+        row.lane.visible = T > 1.3 && !(T > 6.6 && T < 8.4);
         for (const { marble, step: k } of row.marbles) {
           const o = visited(k) * concrete;
           marble.visible = o > 0.01;
@@ -1182,9 +1261,7 @@
         const o = k === at ? update : k === at - 1 ? 1 - update : 0;
         for (const line of lines) line.fade(o * working);
       });
-      node.bottom.fade(
-        node.dead ? during(T, 1.2, 1.5) : at < 1 ? working * (at < 0 ? 1 : 1 - update) : 0,
-      );
+      node.bottom.fade(at < 1 ? working * (at < 0 ? 1 : 1 - update) : 0);
       const status = states[Math.floor(solving)]?.[key],
         turn = system.findIndex((e) => e.key === key);
       const writing =
@@ -1203,11 +1280,11 @@
       marble.visible = o > 0.01;
       marble.scale.setScalar(Math.max(0.001, o));
     }
-    const wiresIn = during(T, 0.85, 1.1);
+    const wiresIn = during(T, 0.85, 1.1) * stays;
     for (const w of wires.main) w.fade(wiresIn);
     for (const w of wires.two) w.fade(wiresIn);
     for (const w of wires.merged) w.fade(wiresIn * (1 - during(T, 4.2, 4.45)));
-    for (const w of wires.one) w.fade(during(T, 4.8, 5));
+    for (const w of wires.one) w.fade(during(T, 4.8, 5) * stays);
     const asking = solve[Math.floor(solving)];
     chips.forEach(({ chip, target, sources }) => {
       const turn = system.findIndex((e) => e.key === target),
@@ -1218,8 +1295,8 @@
       );
       chip.material.color.set(0xffffff).lerp(tint(0xc99bea), asked ? working : 0);
     });
-    plateTwo.fade(split);
-    plateOne.fade(split);
+    plateTwo.fade(split * stays);
+    plateOne.fade(split * stays);
     plateOne.position.copy(plateTwo.position).addScaledVector(SHIFT, split);
 
     // Each step first hops on the graph, then its record flies to the wall.
@@ -1227,15 +1304,15 @@
     const hop = clamp(traceStep, 0, run.length - 1),
       hopStep = Math.floor(hop);
     const loops = T >= 3.5 && !reduced.matches;
-    placeRunner(
+    placeRunners(
       inTrace
         ? hopStep + during(hop - hopStep, 0.62, 1)
         : loops
           ? (seconds * 2) % (run.length + 1)
           : firstRun,
       T > 4.7,
+      T > 1.3 && !(T > 4.2 && T < 4.8) && !(T > 5.35 && T < 8.8) && T < 10.1,
     );
-    runner.visible = T > 1.15 && !(T > 4.2 && T < 4.8) && !(T > 5.35 && T < 8.8);
     const wallStays = 1 - during(T, 3.15, 3.55);
     terms.forEach(({ card, links, leaves, born }, i) => {
       const o = during(traceStep, born + 0.25, born + 0.55) * wallStays;
@@ -1381,7 +1458,7 @@
       s.fade(during(T, 3.8, 4) * (1 - during(T, 4.4, 4.6)));
     });
     signs[1].forEach((s) => {
-      s.fade(during(T, 4.8, 5) * (1 - during(T, 5.35, 5.6)) + during(T, 9.5, 9.9));
+      s.fade(during(T, 4.8, 5) * (1 - during(T, 5.35, 5.6)) + during(T, 9.5, 9.9) * stays);
       s.scale.setScalar(mix(1, 1.3, during(T, 9.4, 10)));
     });
 
@@ -1408,7 +1485,7 @@
   const sections = [...document.querySelectorAll("#film section")];
   const dwell = sections.map((s) => Number(s.style.getPropertyValue("--dwell")) || 0);
   const starts = dwell.map((_, i) => i + dwell.slice(0, i).reduce((a, b) => a + b, 0));
-  const finish = starts[last];
+  const finish = starts[last] + dwell[last];
   const locate = (s) => {
     let scene = last;
     while (scene > 0 && s < starts[scene]) scene--;
@@ -1427,6 +1504,7 @@
     [DUTIES]: duties.map((_, k) => (k + 0.88) / duties.length),
     [SYSTEM]: [0.3, 0.63, 1],
     [SOLVER]: [1],
+    [CLOSING]: [0.3, 1],
   };
   const stops = starts.flatMap((start, i) => [
     start,
