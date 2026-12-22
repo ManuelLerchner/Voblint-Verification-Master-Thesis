@@ -639,7 +639,7 @@
     duty.banner.renderOrder = 5;
     scene.add(duty.banner);
   }
-  // The call waits in mid-air until a context, and so a copy, exists for it.
+  // The call waits in mid-air until its context picks one of the copies.
   const caller = ball(0.24, COLOR.one),
     question = billboard(
       text("which copy?", { height: 0.6, color: css(COLOR.one), fill: "#ffffff", pad: 12 }),
@@ -999,10 +999,6 @@
 
   // ---------------------------------------------------------------- camera
   // One entry per scene: keyframes [progress within the scene, camera, target].
-  const close = (key, dx = 0, distance = 1) => {
-    const target = spot(key, dx, 0.8);
-    return [target.clone().add(V(0, 9 * distance, 13 * distance)), target];
-  };
   const shots = [
     [[0, V(0, 5.2, 18.5), V(0, 3.9, 0)]],
     [[0, V(0.2, 24, 15.5), V(0.4, 0, 0.2)]],
@@ -1013,30 +1009,12 @@
     ],
     [[0, V(0.8, 19.5, 22), V(0.4, 0.2, 0.2)]],
     [[0, V(4.9, 28, 32), V(3.9, 0.4, 0.6)]],
-    [
-      [0, V(4.4, 27, 32), V(3.9, 0, 0.4)],
-      ...[
-        [0.04, 0.18, close("main/entry_main", 1.4, 1.05)],
-        [0.24, 0.38, close("two/pp1", 0, 1.1)],
-        [0.44, 0.78, [V(0.6, 17, 18), V(0.4, 0.6, -1.4)]],
-        [0.84, 1, [V(6.4, 22, 25), V(4.6, 0.8, -1.6)]],
-      ].flatMap(([from, to, [eye, target]]) => [
-        [from, eye, target],
-        [to, eye, target],
-      ]),
-    ],
-    [
-      [0, V(-5, 21, 17), V(-4.6, 0, 0)],
-      [0.28, V(-5, 21, 17), V(-4.6, 0, 0)],
-      [0.36, V(5.4, 21, 17), V(5, 0, 0)],
-      [0.6, V(5.4, 21, 17), V(5, 0, 0)],
-      [0.68, V(15, 21, 17), V(14.6, 0, 0)],
-      [0.9, V(15, 21, 17), V(14.6, 0, 0)],
-      [1, V(3.4, 31, 31), V(3.2, 0, 0.4)],
-    ],
+    // The equations range over the whole split graph, so every copy stays in view.
+    [[0, V(5.3, 36, 23), V(5.3, 0, 0.2)]],
+    [[0, V(5.3, 36, 23), V(5.3, 0, 0.2)]],
     [[0, V(3.4, 28, 37.5), V(3.4, 4.2, -3)]],
     [[0, V(13, 10, 10), V(5.4, 0.6, -1.6)]],
-    [[0, V(2.8, 24, 32), V(3.8, 0.5, 0.4)]],
+    [[0, V(4.6, 25, 33.5), V(5.2, 0.5, 0.4)]],
   ];
   const shotAt = (scene, u) => {
     const keys = shots[scene],
@@ -1109,16 +1087,7 @@
     const total = duty - 4;
     const solving = stepAt(clock);
     frameBeside(mix(420, 490, during(T, 6.3, 6.9) * (1 - during(T, 8.2, 8.8))));
-    const presence = {
-      main: 1,
-      two: 1,
-      one:
-        T < 5.4
-          ? during(T, 4.3, 4.5)
-          : T < 6.2
-            ? Math.max(1 - during(T, 5.4, 5.7), during(total, 0.45, 0.65))
-            : 1,
-    };
+    const secondCopy = during(T, 4.3, 4.5);
     const written = clamp(inner[SYSTEM] / 0.92) * (system.length + 0.5);
     const dutyFade = during(T, 5.8, 6) * (1 - during(T, 6.2, 6.5));
     const working = during(T, 7.5, 7.9) * (1 - during(T, 8.1, 8.45));
@@ -1140,11 +1109,11 @@
       const owner = key.split("/")[0],
         one = owner === "one",
         changes = history[key] ?? [];
-      const shown = drawn * presence[owner];
+      const shown = drawn * (one ? secondCopy : 1);
       node.group.visible = shown > 0.01;
       node.group.scale.setScalar(Math.max(0.001, shown));
       node.group.position.copy(node.home);
-      if (one) node.group.position.addScaledVector(SHIFT, T < 5.4 ? split : 1);
+      if (one) node.group.position.addScaledVector(SHIFT, split);
       const inDuty =
         duties.reduce(
           (o, d, k) =>
@@ -1214,7 +1183,7 @@
     for (const w of wires.main) w.fade(wiresIn);
     for (const w of wires.two) w.fade(wiresIn);
     for (const w of wires.merged) w.fade(wiresIn * (1 - during(T, 4.2, 4.45)));
-    for (const w of wires.one) w.fade(during(T, 4.8, 5) * during(presence.one, 0.6, 1));
+    for (const w of wires.one) w.fade(during(T, 4.8, 5));
     const asking = solve[Math.floor(solving)];
     chips.forEach(({ chip, target, sources }) => {
       const turn = system.findIndex((e) => e.key === target),
@@ -1225,9 +1194,9 @@
       );
       chip.material.color.set(0xffffff).lerp(tint(0xc99bea), asked ? working : 0);
     });
-    plateTwo.fade(split * presence.two);
-    plateOne.fade(split * presence.one);
-    plateOne.position.copy(plateTwo.position).addScaledVector(SHIFT, T < 5.4 ? split : 1);
+    plateTwo.fade(split);
+    plateOne.fade(split);
+    plateOne.position.copy(plateTwo.position).addScaledVector(SHIFT, split);
 
     // Each step first hops on the graph, then its record flies to the wall.
     const inTrace = T > 2.6 && T < 3.5;
