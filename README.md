@@ -75,6 +75,12 @@ their area reflects entity counts, including generated declarations. Colors
 follow the session dependency layers. Zoom in to inspect entities and open
 their Isabelle documentation.
 
+The [proof galaxy](https://manuellerchner.github.io/Voblint-Verification-Master-Thesis/proof-galaxy.html)
+shows which facts each proof uses, as a 3D dependency graph. The
+[animation](https://manuellerchner.github.io/Voblint-Verification-Master-Thesis/animation.html)
+follows one small program from its source through traces, equations and the
+solver to its verdicts.
+
 ## Running Voblint
 
 Voblint programs are written in VIMP, a small IMP-style language with

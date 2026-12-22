@@ -182,6 +182,7 @@
       </a>
       <ul class="site-links">
         <li><a href="index.html" aria-current="page">How it works</a></li>
+        <li><a href="animation.html">Animation</a></li>
         <li><a href="profiling.html">Profiling</a></li>
         <li><a href="proof-map.html">Proof map</a></li>
         <li><a href="formalization.pdf">Formalization</a></li>
@@ -220,6 +221,10 @@
         execution that reaches it. The <a href="#theorems">soundness theorems</a> give the
         exact assumptions, and the <a href="#verified">trust boundary</a> shows what lies
         outside the proof.
+      </p>
+      <p class="hero-claim">
+        Prefer to watch first? The <a href="animation.html">3D animation of the analysis</a>
+        follows one small program from its source to the verdict.
       </p>
 
       <nav class="explainer-toc" aria-label="On this page">
@@ -5204,6 +5209,7 @@ qed</code></pre>
           <p>Each small mark is an exported fact, constant, type or locale, including automatically generated declarations. The treemap groups them by session and theory; block area follows the number of entities. Colors match the dependency layers in the strata figure below. Gold diamonds mark facts cited in the thesis, and red stars mark selected source-level soundness results.</p>
           <p>Switch to the corpus wheel to follow each theory’s declarations in radial streaks. Pinch to reveal more detail, use two-finger scrolling to pan, or search for a name. Click a mark to open its Isabelle documentation. The connecting lines show references in statements and specifications; they do not record which lemmas a proof uses.</p>
           <p><a class="try-link" href="proof-map.html?view=treemap">Explore the interactive proof map ↗</a></p>
+          <p>To see which facts a proof does use, open the <a href="proof-galaxy.html">proof galaxy, a 3D graph of the proof dependencies</a>.</p>
         </figcaption>
       </figure>
     </section>
@@ -5946,6 +5952,38 @@ qed</code></pre>
               <span class="resource-description">
                 Explore the formalization as a corpus wheel or treemap. Zoom into
                 sessions and theories, inspect entities, and open their Isabelle documentation.
+              </span>
+            </span>
+            <span class="resource-arrow" aria-hidden="true">→</span>
+          </a>
+        </li>
+
+        <li>
+          <a class="resource-card" href="animation.html">
+            <span class="resource-icon" aria-hidden="true">
+              <i class="fa-solid fa-film"></i>
+            </span>
+            <span class="resource-content">
+              <span class="resource-title">Animation of the analysis</span>
+              <span class="resource-description">
+                Follow one program in 3D through its graph, its traces, the equations
+                and the solver, up to the proved checks.
+              </span>
+            </span>
+            <span class="resource-arrow" aria-hidden="true">→</span>
+          </a>
+        </li>
+
+        <li>
+          <a class="resource-card" href="proof-galaxy.html">
+            <span class="resource-icon" aria-hidden="true">
+              <i class="fa-solid fa-star"></i>
+            </span>
+            <span class="resource-content">
+              <span class="resource-title">Proof galaxy</span>
+              <span class="resource-description">
+                See the Isabelle/HOL proof as a 3D dependency graph, and light up every
+                fact that a theorem rests on.
               </span>
             </span>
             <span class="resource-arrow" aria-hidden="true">→</span>
