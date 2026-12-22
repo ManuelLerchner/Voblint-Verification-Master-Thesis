@@ -27,6 +27,12 @@ The source-level scene stops once per line, which is coarser than `pstep`. The
 sets 𝒞 and 𝒜 are filled from the same run, shown at the loop head.
 The five obligations of `activation_coverage` are illustrated on single stores.
 
+## Preview images
+
+`docs/images/animation-overview.png` and `docs/images/proof-galaxy-overview.png`
+are the pictures shown when the two pages are shared: screenshots at 1200 × 630,
+taken by hand.
+
 ## Proof-map data
 
 The JSON is generated at `build/isabelle-html/assets/proof-map.json`, under the
