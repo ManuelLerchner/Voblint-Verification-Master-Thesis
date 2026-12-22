@@ -696,8 +696,8 @@
     const i = begins.findLastIndex((b) => b <= clock);
     return i + Math.min(1, (clock - begins[i]) / pace[i]);
   };
-  // Every unknown holds its own value, so every point carries its own copy of the
-  // interval lattice around 0, 1 and 2. An infinite bound is drawn at -2 or 4;
+  // Every unknown holds its own value: its tile prints it, and its own lattice
+  // rises when it changes. Only the part around 0, 1 and 2 is drawn. An infinite bound is drawn at -2 or 4;
   // dashed lines skip infinitely many elements.
   const perch = (l, h) => V((l + h - 2) * 1.95, (h - l) * 1.5, 0);
   const FLOORLESS = V(0, -2.1, 0);
@@ -762,7 +762,7 @@
       new THREE.LineDashedMaterial({ color: tint(0x7b8688), dashSize: 0.22, gapSize: 0.18 }),
     ),
   ];
-  // Only the enlarged lattice is big enough to read, so one set of names is enough.
+  // Only one lattice is up at a time, so one set of names is enough.
   const legend = new THREE.Group();
   for (const cell of ["", ...CELLS]) {
     const name = text(cell || "⊥", { height: 0.78, color: "#3c4446", fill: "#e4e7e6", pad: 2 });
@@ -815,9 +815,7 @@
         },
       };
     });
-  const SMALL = V(0.23, 0.085, 0.085),
-    LARGE = V(0.78, 0.78, 0.78);
-  // Enlarged, a lattice floats behind the graph, above the column of its point.
+  // A lattice floats behind the graph, above the column of its point.
   const raised = (key) =>
     V(clamp(nodes[key].home.x + (key.startsWith("one/") ? SHIFT.x : 0), -2.6, 13), 4.2, -10);
   const lattices = Object.fromEntries(
@@ -838,34 +836,40 @@
         ...beads.map((b) => b.bead),
       );
       scene.add(group);
-      const low = spot(key, 1.6, 0.52, 0.55),
+      group.rotation.x = -0.95;
+      const low = spot(key, 1.6, 0.5),
         high = raised(key);
-      // `lift` runs from 0, standing on the tile, to 1, enlarged above the graph.
-      const pose = ({ o, lift, solving, before, after, change }) => {
-        group.visible = o > 0.01;
+      // `lift` runs from 0, hidden in the tile, to 1, up above the graph.
+      const pose = ({ lift, solving, before, after, change }) => {
+        group.visible = lift > 0.01;
         if (!group.visible) return;
         group.position.lerpVectors(low, high, lift);
-        group.rotation.x = mix(-0.8, -0.65, lift);
-        group.scale.lerpVectors(SMALL, LARGE, lift).multiplyScalar(o);
-        const size = mix(5, 1, lift);
-        for (const { name, bead, side } of beads) {
+        group.scale.setScalar(0.78 * lift);
+        for (const { name, bead, side } of beads)
           bead.position
             .lerpVectors(boardSpot(before?.[name]), boardSpot(after?.[name]), change)
-            .add(V(side * mix(0.75, 0.36, lift), 0, 0.25 * size));
-          // The small lattice is stretched sideways; its beads stay round.
-          bead.scale.set((size * group.scale.y) / group.scale.x, size, size);
-        }
+            .add(V(side * 0.36, 0, 0.25));
         for (const j of jumps) j.show(solving, lift);
       };
       return [key, { group, pose }];
     }),
   );
-  const thread = new THREE.Line(
-    new THREE.BufferGeometry().setFromPoints([V(0, 0, 0), V(0, 0, 0)]),
-    new THREE.LineBasicMaterial({ color: tint(COLOR.solver), transparent: true }),
+  // The values each point takes, printed on its tile.
+  const prints = Object.fromEntries(
+    Object.entries(history).map(([key, changes]) => [
+      key,
+      changes.map(({ value }) =>
+        variables(key).map((name, i) => {
+          const line = flat(
+            text(`${name} = ${value[name]}`, { height: 0.76, color: css(nodes[key].color) }),
+          );
+          line.position.set(-0.2 + line.width / 2, 0.19, (i - 0.5) * 0.66);
+          nodes[key].group.add(line);
+          return line;
+        }),
+      ),
+    ]),
   );
-  thread.frustumCulled = false;
-  scene.add(thread);
   // The new value is written above the enlarged lattice.
   const notes = solve.map((s) => {
     if (!s.set) return null;
@@ -877,7 +881,7 @@
         pad: 10,
       }),
     );
-    note.position.copy(raised(s.set)).add(V(0, 7, -4.6));
+    note.position.copy(raised(s.set)).add(V(0, 4.7, -6.5));
     note.renderOrder = 6;
     scene.add(note);
     return note;
@@ -1024,7 +1028,7 @@
     // The equations range over the whole split graph, so every copy stays in view.
     [[0, V(5.3, 36, 23), V(5.3, 0, 0.2)]],
     [[0, V(5.3, 36, 23), V(5.3, 0, 0.2)]],
-    [[0, V(5.2, 34.5, 28), V(5.2, 3, -3.2)]],
+    [[0, V(5.2, 38.5, 20), V(5.2, 2.5, -3.6)]],
     [[0, V(13, 10, 10), V(5.4, 0.6, -1.6)]],
     [[0, V(4.6, 25, 33.5), V(5.2, 0.5, 0.4)]],
   ];
@@ -1151,8 +1155,7 @@
       const glassy = node.dead ? 0 : inSolver ? leaving : clamp(boxes + inDuty);
       const lift = key === focus ? (came === key ? 1 : arrive) : key === came ? 1 - arrive : 0;
       lattices[key].pose({
-        o: working,
-        lift,
+        lift: lift * working,
         solving,
         before: previous,
         after: change?.value,
@@ -1175,7 +1178,13 @@
           marble.scale.setScalar(Math.max(0.001, o));
         }
       }
-      node.bottom.fade(node.dead ? during(T, 1.2, 1.5) * (1 - working) : 0);
+      prints[key]?.forEach((lines, k) => {
+        const o = k === at ? update : k === at - 1 ? 1 - update : 0;
+        for (const line of lines) line.fade(o * working);
+      });
+      node.bottom.fade(
+        node.dead ? during(T, 1.2, 1.5) : at < 1 ? working * (at < 0 ? 1 : 1 - update) : 0,
+      );
       const status = states[Math.floor(solving)]?.[key],
         turn = system.findIndex((e) => e.key === key);
       const writing =
@@ -1326,16 +1335,6 @@
     const enlarged = lattices[focus]?.group;
     legend.visible = Boolean(enlarged) && arrive > 0.5;
     if (enlarged && legend.parent !== enlarged) enlarged.add(legend);
-    thread.visible = Boolean(enlarged) && working > 0.9;
-    if (enlarged) {
-      enlarged.updateMatrixWorld();
-      const ends = thread.geometry.attributes.position,
-        tie = enlarged.localToWorld(FLOORLESS.clone()),
-        knot = spot(focus, 1.6, 0.4);
-      ends.setXYZ(0, tie.x, tie.y, tie.z);
-      ends.setXYZ(1, knot.x, knot.y, knot.z);
-      ends.needsUpdate = true;
-    }
 
     const finished = clock >= solveEnds,
       state = states[Math.floor(solving)] ?? {};

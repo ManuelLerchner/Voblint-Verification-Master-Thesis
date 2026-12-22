@@ -22,8 +22,7 @@ body {
   overflow-x: clip;
 }
 #film,
-#controls,
-.credits {
+#controls {
   color: var(--ink);
   font:
     17px / 1.55 Archivo,
@@ -282,13 +281,6 @@ section .card {
   display: flex;
   gap: 6px;
   z-index: 2;
-}
-.credits {
-  position: relative;
-  padding: 14px max(4vw, 16px) 80px;
-  background: var(--ink);
-  color: #dfe3e3;
-  font-size: 14px;
 }
 @media (max-width: 800px) {
   .card {
