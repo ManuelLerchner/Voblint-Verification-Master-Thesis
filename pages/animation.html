@@ -129,11 +129,11 @@
     <p>Every value of <code data-lang="vimp">a</code> at the first check lies in [2, 2], so <code data-lang="vimp">a == 2</code> holds whenever a run gets there. Isabelle checks this argument once, for every program and every configuration.</p>
     <p>It covers finite runs, whenever the analyzer returns a report. That it always finishes is not proved.</p>
   </div></section>
-  <section style="--dwell: 2.5"><div class="card">
+  <section style="--dwell: 4"><div class="card">
     <h2>Back to the code</h2>
-    <p>The solved values now answer questions about the source. Both checks are <b class="proved">PROVED</b>.</p>
-    <p>They answer others too. Add two divisions, and Voblint looks at each divisor. <code data-lang="vimp">b</code> is [1, 1], so <code data-lang="vimp">10 / b</code> gets no warning, and a theorem says that no run divides by zero there. <code data-lang="vimp">a - 2</code> can only be 0, so the second division is reported.</p>
-    <p>With one shared copy of <code data-lang="vimp">count</code>, <code data-lang="vimp">b</code> would be [0, 2] and <code data-lang="vimp">10 / b</code> would get a warning as well.</p>
+    <p>Each bracket shows the value Voblint found for an expression. Inside <code data-lang="vimp">count</code>, blue is for <code data-lang="vimp">n = 2</code> and orange for <code data-lang="vimp">n = 1</code>. Both checks are <b class="proved">PROVED</b>.</p>
+    <p>The same values answer other questions. In the two new lines, <code data-lang="vimp">b</code> is [1,1], so <code data-lang="vimp">10 / b</code> gets no warning, and a theorem says that no run divides by zero there. <code data-lang="vimp">a - 2</code> can only be 0, so that division is reported.</p>
+    <p>With one shared copy of <code data-lang="vimp">count</code>, <code data-lang="vimp">10 / b</code> would get a warning too.</p>
     <p><a class="next" href="proof-galaxy.html">See everything the proof rests on: the proof galaxy</a></p>
   </div></section>
 </main>

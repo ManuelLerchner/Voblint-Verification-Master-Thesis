@@ -563,21 +563,83 @@
   });
 
   // For the ending, the same program with two divisions before its last brace.
-  const added = FILM.divide.source.slice(lines.length - 1, -1).map((line, i, { length }) => {
+  const added = FILM.divide.source.slice(lines.length - 1, -1).map((line) => {
     const mesh = text(code(line.trim()), { height: 0.52 });
-    mesh.position.set(-5.12 + mesh.width / 2, lines.at(-1).home.y + (length - i) * 0.57, 0);
+    mesh.position.x = -5.12 + mesh.width / 2;
     mesh.renderOrder = 1;
     scene.add(mesh);
     return mesh;
   });
+  // One mesh per line of that program, and a bracket with its value under each
+  // expression. Inside count there is one value per context.
+  const listing = [...lines.slice(0, -1).map((l) => l.mesh), ...added, lines.at(-1).mesh];
+  const isNew = (i) => i >= lines.length - 1 && i < listing.length - 1;
+  const CHARACTER = (0.52 / 84) * 38.4;
+  const underline = (width) => {
+    const c = document.createElement("canvas");
+    c.width = Math.max(32, Math.round(width * 160));
+    c.height = 32;
+    const g = c.getContext("2d");
+    g.lineWidth = 7;
+    g.strokeStyle = "#59696f";
+    g.moveTo(4, 0);
+    g.lineTo(4, 16);
+    g.lineTo(c.width - 4, 16);
+    g.lineTo(c.width - 4, 0);
+    g.moveTo(c.width / 2, 16);
+    g.lineTo(c.width / 2, 32);
+    g.stroke();
+    const map = new THREE.CanvasTexture(c);
+    map.minFilter = THREE.LinearFilter;
+    map.encoding = THREE.sRGBEncoding;
+    const mesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(width, 0.17),
+      new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false }),
+    );
+    mesh.fade = (o) => {
+      mesh.material.opacity = o;
+      mesh.visible = o > 0.01;
+    };
+    return mesh;
+  };
+  const notations = FILM.divide.values.map(({ line, expression, values }) => {
+    const source = FILM.divide.source[line - 1],
+      literal = expression.replace(/[()+]/g, "\\$&"),
+      column = source.search(new RegExp(`(?<!\\w)${literal}(?!\\w)`)),
+      left = -5.55 + column * CHARACTER,
+      width = expression.length * CHARACTER,
+      brace = underline(width),
+      value = text(
+        ["main", "two", "one"]
+          .filter((copy) => copy in values)
+          .map((copy, k) => ({ text: `${k ? " " : ""}${values[copy]}`, color: css(COLOR[copy]) }))
+          .flatMap((run, k) => (k ? [{ text: " ", color: run.color }, run] : [run])),
+        { height: 0.4 },
+      );
+    brace.position.x = value.position.x = left + width / 2;
+    brace.renderOrder = value.renderOrder = 2;
+    scene.add(brace, value);
+    return { row: line - 1, brace, value };
+  });
+  const annotated = new Set(notations.map(({ row }) => row));
+  // The height of each line once the brackets have moved in; the last brace stays put.
+  const listingRows = (spread, room) => {
+    let y = lines.at(-1).home.y;
+    const rows = [y];
+    for (let i = listing.length - 2; i >= 0; i--) {
+      y += mix(0.57, annotated.has(i) ? 1.02 : 0.6, spread) * (isNew(i) ? room : 1);
+      rows.unshift(y);
+    }
+    return rows;
+  };
   // When each answer appears within the last scene.
-  const ANSWER_AT = [0.04, 0.18, 0.56, 0.76];
+  const ANSWER_AT = [0.26, 0.34, 0.72, 0.84];
   const answers = FILM.divide.source.flatMap((line, i) => {
     const check = /check/.test(line) && FILM.divide.checks.find((c) => line.includes(c.condition)),
       report = FILM.divide.split[i + 1];
     if (!check && !line.includes("/")) return [];
     const words = check
-      ? `${check.verdict}  ${check.state.replace("interval: ", "")}`
+      ? check.verdict
       : report
         ? `${report.severity}  division by zero`
         : "no warning";
@@ -589,7 +651,7 @@
     });
     mesh.renderOrder = 2;
     scene.add(mesh);
-    return [{ mesh, beside: lines[i]?.end ? lines[i].mesh : added[i - lines.length + 1] }];
+    return [{ mesh, beside: listing[i] }];
   });
 
   // ---------------------------------------------------------------- the trace
@@ -1176,7 +1238,11 @@
     [[0, V(5.2, 38.5, 20), V(5.2, 2.5, -3.6)]],
     [[0, V(13, 10, 10), V(5.4, 0.6, -1.6)]],
     [[0, V(4.6, 25, 33.5), V(5.2, 0.5, 0.4)]],
-    [[0, V(0, 5.6, 20.5), V(0, 4.4, 0)]],
+    [
+      [0, V(0, 5.6, 20.5), V(0, 4.4, 0)],
+      [0.02, V(0, 5.6, 20.5), V(0, 4.4, 0)],
+      [0.14, V(0, 7.6, 25.5), V(0, 6.7, 0)],
+    ],
   ];
   const shotAt = (scene, u) => {
     const keys = shots[scene],
@@ -1258,10 +1324,13 @@
     const dutyFade = during(T, 5.8, 6) * (1 - during(T, 6.2, 6.5));
     const working = during(T, 7.5, 7.9) * (1 - during(T, 8.1, 8.45));
 
-    const room = during(inner[CLOSING], 0.34, 0.48);
+    const spread = during(inner[CLOSING], 0.02, 0.14),
+      room = during(inner[CLOSING], 0.48, 0.58),
+      rows = listingRows(spread, room),
+      sheetHeight = rows[0] + 1.1;
     sheet.material.opacity = 0.999 * (1 - during(T, 0.15, 0.6) + during(T, 10.4, 10.7));
-    sheet.scale.y = 1 + (room * added.length * 0.57) / 8.6;
-    sheet.position.y = 3.8 + (room * added.length * 0.57) / 2;
+    sheet.scale.y = sheetHeight / 8.6;
+    sheet.position.y = sheetHeight / 2 - 0.5;
     sheet.visible = sheet.material.opacity > 0.01;
     lines.forEach(({ mesh, home, end }, i) => {
       const go =
@@ -1273,14 +1342,25 @@
         mesh.rotation.x = (-Math.PI / 2) * go;
         mesh.scale.setScalar(mix(1, 0.58, go));
       } else mesh.position.copy(home);
-      if (i < lines.length - 1) mesh.position.y += room * added.length * 0.57;
+      if (T > 10.95) mesh.position.y = rows[listing.indexOf(mesh)];
       mesh.fade(
         end
           ? 1 - during(T, 1.12, 1.3) + during(T, 10.2, 10.35)
           : 1 - during(T, 0.15, 0.45) + during(T, 10.5, 10.8),
       );
     });
-    for (const mesh of added) mesh.fade(room);
+    added.forEach((mesh, i) => {
+      mesh.position.y = rows[lines.length - 1 + i];
+      mesh.fade(room);
+    });
+    for (const { row, brace, value } of notations) {
+      const start = isNew(row) ? 0.6 : 0.12 + row * 0.008,
+        o = during(inner[CLOSING], start, start + 0.06);
+      brace.position.y = rows[row] - 0.33;
+      value.position.y = rows[row] - 0.6;
+      brace.fade(o);
+      value.fade(o);
+    }
     answers.forEach(({ mesh, beside }, i) => {
       mesh.position.set(0.95 + mesh.width / 2, beside.position.y, 0.05);
       mesh.fade(during(inner[CLOSING], ANSWER_AT[i], ANSWER_AT[i] + 0.1));
@@ -1594,7 +1674,7 @@
     [DUTIES]: duties.map((_, k) => (k + 0.88) / duties.length),
     [SYSTEM]: [0.3, 0.63, 1],
     [SOLVER]: [1],
-    [CLOSING]: [0.3, 1],
+    [CLOSING]: [0.24, 0.44, 1],
   };
   const stops = starts.flatMap((start, i) => [
     start,

@@ -1031,5 +1031,89 @@ globalThis.FILM = {
         message: "possible division by zero: 10 / (a - 2)",
       },
     },
+    values: [
+      {
+        line: 1,
+        expression: "n",
+        values: {
+          one: "[1,1]",
+          two: "[2,2]",
+        },
+      },
+      {
+        line: 2,
+        expression: "0",
+        values: {
+          one: "[0,0]",
+          two: "[0,0]",
+        },
+      },
+      {
+        line: 3,
+        expression: "i",
+        values: {
+          one: "[0,1]",
+          two: "[0,2]",
+        },
+      },
+      {
+        line: 4,
+        expression: "i + 1",
+        values: {
+          one: "[1,1]",
+          two: "[1,2]",
+        },
+      },
+      {
+        line: 6,
+        expression: "i",
+        values: {
+          one: "[1,1]",
+          two: "[2,2]",
+        },
+      },
+      {
+        line: 10,
+        expression: "count(2)",
+        values: {
+          main: "[2,2]",
+        },
+      },
+      {
+        line: 11,
+        expression: "count(1)",
+        values: {
+          main: "[1,1]",
+        },
+      },
+      {
+        line: 12,
+        expression: "a",
+        values: {
+          main: "[2,2]",
+        },
+      },
+      {
+        line: 13,
+        expression: "b",
+        values: {
+          main: "[1,1]",
+        },
+      },
+      {
+        line: 14,
+        expression: "b",
+        values: {
+          main: "[1,1]",
+        },
+      },
+      {
+        line: 15,
+        expression: "a - 2",
+        values: {
+          main: "[0,0]",
+        },
+      },
+    ],
   },
 };

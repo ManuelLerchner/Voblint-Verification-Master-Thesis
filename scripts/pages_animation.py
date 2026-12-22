@@ -4,6 +4,7 @@
 import json
 import re
 import subprocess
+import tempfile
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
@@ -11,6 +12,18 @@ PROGRAM = "pages/data/animation/count.vimp"
 # The same program with two divisions, for the last scene.
 DIVIDE = "pages/data/animation/divide.vimp"
 SPLIT = "entry-state"
+# The expressions of that program whose values the last scene shows, by line.
+SHOWN = {
+    2: ["0"],
+    4: ["i + 1"],
+    6: ["i"],
+    10: ["count(2)"],
+    11: ["count(1)"],
+    12: ["a"],
+    13: ["b"],
+    14: ["b"],
+    15: ["a - 2"],
+}
 
 # The animation's name for each copy of a function: which call it belongs to.
 COPIES = {
@@ -22,18 +35,20 @@ COPIES = {
 
 def voblint(context, *flags, program=PROGRAM):
     command = [str(REPO / "cli/voblint"), "--analysis", "interval"]
-    command += ["--context", context, *flags, program]
+    command += ["--context", context, *flags, str(program)]
     return subprocess.run(command, cwd=REPO, capture_output=True, text=True, check=True)
 
 
-def snapshot(context):
+def snapshot(context, program=PROGRAM):
     """Program points with their states, and the labelled edges between them.
 
     Points that Voblint reports as unreachable are left out.
     """
     nodes, edges, owner, dead = {}, [], {}, set()
     section = cluster = node = None
-    for line in voblint(context, "--graph-snapshot").stdout.splitlines():
+    for line in voblint(
+        context, "--graph-snapshot", program=program
+    ).stdout.splitlines():
         if re.match(r"^\w+:$", line):
             section = line[:-1]
         elif section == "clusters" and (m := re.match(r"^  \w+: (.*)$", line)):
@@ -78,6 +93,44 @@ def divisions(context):
         re.M,
     )
     return {int(line): {"severity": s, "message": m} for line, s, m in rows}
+
+
+def expression_values():
+    """The value of each shown expression, for each copy of its function.
+
+    A fresh variable takes the expression's value just before its line, and
+    Voblint reports that variable. Extra variables do not change the others.
+    """
+    lines, probes = [], {}
+    for number, line in enumerate(source(DIVIDE), 1):
+        for expression in SHOWN.get(number, []):
+            probe = f"probe{len(probes)}"
+            probes[probe] = {"line": number, "expression": expression, "values": {}}
+            lines.append(f"{probe} = {expression};")
+        lines.append(line)
+    with tempfile.TemporaryDirectory() as folder:
+        program = Path(folder) / "probes.vimp"
+        program.write_text("\n".join(lines) + "\n")
+        nodes, edges = snapshot(SPLIT, program)
+    for _, target, action in edges:
+        if m := re.match(r"(?:combine )?(probe\d+) := ", action):
+            node = nodes[target]
+            probes[m[1]]["values"][COPIES[node["context"]]] = node["state"][m[1]]
+    # The parameter and the loop test are read where the graph evaluates them.
+    split, _ = snapshot(SPLIT)
+    for line, name, point in [(1, "n", "entry_count"), (3, "i", "pp1")]:
+        probes[f"{name}{line}"] = {
+            "line": line,
+            "expression": name,
+            "values": {
+                COPIES[v["context"]]: v["state"][name]
+                for v in split.values()
+                if v["point"] == point
+            },
+        }
+    if missing := [p for p in probes.values() if not p["values"]]:
+        raise SystemExit(f"no value for {missing}")
+    return sorted(probes.values(), key=lambda p: p["line"])
 
 
 def equations(nodes, edges):
@@ -186,6 +239,7 @@ def main():
             "checks": verdicts(SPLIT, DIVIDE),
             "split": divisions(SPLIT),
             "merged": divisions("none"),
+            "values": expression_values(),
         },
     }
     body = json.dumps(data, indent=1, ensure_ascii=False)
