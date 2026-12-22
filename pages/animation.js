@@ -75,30 +75,32 @@
     mesh.castShadow = true;
     return mesh;
   };
-  const glass = (color) => {
-    const geometry = new THREE.BoxGeometry(1, 1, 1);
-    const group = new THREE.Group();
-    const pane = new THREE.Mesh(
-      geometry,
-      new THREE.MeshPhongMaterial({
-        color: tint(color),
-        transparent: true,
-        opacity: 0.26,
-        shininess: 120,
-        depthWrite: false,
-      }),
+  // Marks a number that an abstract value stands for. The set need not be
+  // connected, so every number gets its own ring.
+  const ringMaps = {};
+  const ring = (color, size) => {
+    if (!ringMaps[color]) {
+      const c = document.createElement("canvas");
+      c.width = c.height = 64;
+      const g = c.getContext("2d");
+      g.arc(32, 32, 27, 0, Math.PI * 2);
+      g.fillStyle = `${css(color)}40`;
+      g.fill();
+      g.lineWidth = 6;
+      g.strokeStyle = css(color);
+      g.stroke();
+      ringMaps[color] = new THREE.CanvasTexture(c);
+      ringMaps[color].encoding = THREE.sRGBEncoding;
+    }
+    const mesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(size, size),
+      new THREE.MeshBasicMaterial({ map: ringMaps[color], transparent: true, depthWrite: false }),
     );
-    const rim = new THREE.LineSegments(
-      new THREE.EdgesGeometry(geometry),
-      new THREE.LineBasicMaterial({ color: tint(color), transparent: true }),
-    );
-    group.add(pane, rim);
-    group.fade = (o) => {
-      pane.material.opacity = 0.26 * o;
-      rim.material.opacity = o;
-      group.visible = o > 0.01;
+    mesh.fade = (o) => {
+      mesh.material.opacity = o;
+      mesh.visible = o > 0.01;
     };
-    return group;
+    return mesh;
   };
   // Text on a plane; `height` is the world height of one line.
   const text = (
@@ -166,16 +168,20 @@
   scene.add(ground);
 
   // ---------------------------------------------------------------- the graph
+  const range = (from, to) => Array.from({ length: to - from }, (_, i) => from + i);
   const LOW = -1,
     HIGH = 4;
-  const laneX = (value) => mix(-0.05, 3.25, (value - LOW) / (HIGH - LOW));
-  const parse = (interval) => {
-    if (!interval || interval === "⊤") return { lo: LOW - 0.6, hi: HIGH + 0.6 };
-    const [lo, hi] = interval.slice(1, -1).split(",");
-    return {
-      lo: lo.includes("∞") ? LOW - 0.6 : Number(lo) - 0.42,
-      hi: hi.includes("∞") ? HIGH + 0.6 : Number(hi) + 0.42,
-    };
+  const laneX = (value) => mix(0.62, 3.25, (value - LOW) / (HIGH - LOW));
+  const bounds = (interval) =>
+    !interval || interval === "⊤"
+      ? [-Infinity, Infinity]
+      : interval
+          .slice(1, -1)
+          .split(",")
+          .map((x) => (x.includes("∞") ? (x.includes("-") ? -Infinity : Infinity) : Number(x)));
+  const contains = (interval, value) => {
+    const [lo, hi] = bounds(interval);
+    return lo <= value && value <= hi;
   };
   const stateOf = (run, context, point) =>
     Object.values(FILM[run].nodes).find((n) => n.point === point && n.context.startsWith(context));
@@ -191,15 +197,15 @@
     const slab = box(7.2, 0.34, depth, solid(COLOR.tile));
     const edge = box(0.16, 0.36, depth + 0.02, solid(color));
     edge.position.x = -3.6;
-    const label = flat(text(point, { height: 0.5, color: css(color) }));
+    const label = flat(text(point, { height: 0.39, color: css(color) }));
     label.position.set(-3.4 + label.width / 2, 0.18, 0);
     group.add(slab, edge, label);
     const rows = lanes.map((name, i) => {
       const z = lanes.length > 1 ? (i - 0.5) * 0.66 : 0;
       const lane = new THREE.Group();
       group.add(lane);
-      const rail = box(3.8, 0.03, 0.07, solid(0xb7bfbf));
-      rail.position.set(1.6, 0.185, z);
+      const rail = box(3.1, 0.03, 0.07, solid(0xb7bfbf));
+      rail.position.set(1.95, 0.185, z);
       lane.add(rail);
       for (let v = LOW; v <= HIGH; v++) {
         const tick = box(0.025, 0.03, 0.2, solid(v ? 0xb7bfbf : 0x5b6466));
@@ -207,17 +213,34 @@
         lane.add(tick);
       }
       const letter = flat(text(name, { height: 0.42, color: "#5b6466" }));
-      letter.position.set(-0.5, 0.185, z);
+      letter.position.set(0.2, 0.185, z);
       lane.add(letter);
-      const shell = glass(color);
-      group.add(shell);
+      // The abstract value: its description, and rings for the numbers it stands
+      // for. A small ring at the right end says that the set goes on.
+      const values = [before.state[name], after.state[name]];
+      const descriptions = values.map((value) => {
+        const mesh = flat(text(`${name}=${value}`, { height: 0.42, color: css(color) }));
+        mesh.position.set(0.32 - mesh.width / 2, 0.19, z);
+        lane.add(mesh);
+        return mesh;
+      });
+      const rings = [
+        ...range(LOW, HIGH + 1).map((v) => [laneX(v), 0.5, v]),
+        [laneX(HIGH) + 0.31, 0.12, Infinity],
+      ].map(([x, size, v]) => {
+        const mesh = flat(ring(color, size));
+        mesh.position.set(x, 0.2, z);
+        lane.add(mesh);
+        const [was, is] = values.map((value) => (contains(value, v) ? 1 : 0));
+        return { mesh, was, is };
+      });
       return {
         name,
         z,
         lane,
-        shell,
-        before: parse(before.state[name]),
-        after: parse(after.state[name]),
+        letter,
+        descriptions,
+        rings,
         marbles: [],
       };
     });
@@ -428,7 +451,7 @@
   ];
   const stepOf = (key) => run.findIndex(([k]) => k === key);
   const PAIR = [COLOR.first, COLOR.second];
-  const ANY = [-0.8, 0.3, 1.4, 2.5, 3.6, 4.3];
+  const ANY = range(LOW, HIGH + 1);
   run.forEach(([key, store], step) => {
     nodes[key].rows.forEach((row, lane) => {
       const known = row.name in store;
@@ -564,7 +587,6 @@
   wall.updateMatrixWorld();
   const columns = [-8.6, -4.6, -0.6, 3.4, 7.6],
     ROW = 0.68;
-  const range = (from, to) => run.map((_, i) => i).slice(from, to);
   const [CALL, BACK, AGAIN, END] = [
     stepOf("two/entry_count"),
     stepOf("main/pp6"),
@@ -625,6 +647,50 @@
         ? "return to pp7"
         : "empty";
 
+  // ---------------------------------------------------------------- abstract values
+  // Three descriptions and the numbers they stand for, on the wall behind the graph.
+  const examples = new THREE.Group();
+  examples.position.set(0, 5.6, -9.4);
+  examples.rotation.x = -0.55;
+  scene.add(examples);
+  const exampleParts = [
+    ["[0,2]", (v) => v >= 0 && v <= 2],
+    ["[0,+∞]", (v) => v >= 0],
+    ["2ℤ", (v) => v % 2 === 0],
+  ].map(([description, holds], k) => {
+    const y = 4.6 - k * 2.3,
+      at = (v) => -0.6 + v * 1.12;
+    const name = text(description, {
+      height: 1.05,
+      color: "#ffffff",
+      fill: css(COLOR.two),
+      pad: 14,
+    });
+    name.position.set(-6.8 - name.width / 2, y, 0);
+    const parts = range(-4, 7).flatMap((v) => {
+      const inside = holds(v),
+        digit = text(`${v}`.replace("-", "−"), {
+          height: 0.62,
+          color: inside ? css(COLOR.two) : "#8d9698",
+        });
+      digit.position.set(at(v), y, 0.02);
+      if (!inside) return [digit];
+      const mark = ring(COLOR.two, 1.02);
+      mark.position.set(at(v), y, 0);
+      return [digit, mark];
+    });
+    for (const [x, v] of [
+      [at(-4) - 0.95, -6],
+      [at(6) + 0.95, 8],
+    ]) {
+      const more = text("…", { height: 0.8, color: holds(v) ? css(COLOR.two) : "#8d9698" });
+      more.position.set(x, y, 0.02);
+      parts.push(more);
+    }
+    examples.add(name, ...parts);
+    return { name, parts };
+  });
+
   // ---------------------------------------------------------------- the obligations
   // World position of a value on a variable's number line.
   const laneSpot = (key, name, value) =>
@@ -639,12 +705,12 @@
       marble.visible = o > 0.01;
     };
   };
-  const OTHER = 2.6;
+  const OTHER = 3;
   const duties = [
     {
       equation: "σ(entry_main) ⊒ init",
       sign: spot("main/entry_main", 1.4, 2.6),
-      boxes: ["main/entry_main"],
+      marks: ["main/entry_main"],
       from: null,
       movers: ["a", "b"].flatMap((name) =>
         ANY.map((v) => {
@@ -656,7 +722,7 @@
     {
       equation: "σ(pp1) ⊒ ⟦i := i + 1⟧ σ(pp2)",
       sign: spot("two/pp0", 0, 2, -0.8),
-      boxes: ["two/pp1"],
+      marks: ["two/pp1"],
       from: "two/pp2",
       movers: [
         ["n", 2, 2],
@@ -668,7 +734,7 @@
     {
       equation: "σ(entry) ⊒ enter σ(pp5)",
       sign: V(1, 4.2, -7.5),
-      boxes: ["two/entry_count"],
+      marks: ["two/entry_count"],
       from: "main/pp5",
       movers: [
         traveller(spot("main/pp5", 3.3, 0.37), laneSpot("two/entry_count", "n", 2), COLOR.first),
@@ -677,7 +743,7 @@
     {
       equation: "σ(pp6) ⊒ combine σ(pp5) σ(exit)",
       sign: V(1, 4.6, -5),
-      boxes: ["main/pp6"],
+      marks: ["main/pp6"],
       from: "main/pp5",
       movers: [
         traveller(laneSpot("main/pp5", "b", OTHER), laneSpot("main/pp6", "b", OTHER), COLOR.second),
@@ -687,7 +753,7 @@
     {
       equation: "every call gets a context",
       sign: spot("one/entry_count", -4, 4.4),
-      boxes: ["one/entry_count"],
+      marks: ["one/entry_count"],
       from: "main/pp6",
       movers: [],
     },
@@ -1083,7 +1149,11 @@
       [0, V(-1, 21, 27), V(0.4, 3, -3.6)],
       [1, V(1.6, 22, 30.5), V(0.2, 4.6, -3.6)],
     ],
-    [[0, V(0.8, 19.5, 22), V(0.4, 0.2, 0.2)]],
+    [
+      [0, V(0, 20, 27), V(0, 4.8, -4.6)],
+      [0.38, V(0, 20, 27), V(0, 4.8, -4.6)],
+      [0.55, V(0.8, 19.5, 22), V(0.4, 0.2, 0.2)],
+    ],
     [[0, V(4.9, 28, 32), V(3.9, 0.4, 0.6)]],
     // The equations range over the whole split graph, so every copy stays in view.
     [[0, V(5.3, 36, 23), V(5.3, 0, 0.2)]],
@@ -1140,6 +1210,7 @@
   // ---------------------------------------------------------------- one frame
   const RUN = 2,
     TRACE = 3,
+    SETS = 4,
     DUTIES = 6,
     SYSTEM = 7,
     SOLVER = 8,
@@ -1152,7 +1223,8 @@
     const stays = 1 - during(T, 10.1, 10.55);
     const drawn = during(T, 0.12, 0.6) * stays;
     const split = during(T, 4.3, 5);
-    const boxes = during(T, 3.35, 4) * (1 - during(T, 5.35, 5.75)) + during(T, 8.15, 8.5);
+    const described =
+      during(inner[SETS], 0.5, 0.62) * (1 - during(T, 5.35, 5.75)) + during(T, 8.15, 8.5);
     const runFades = 1 - during(T, 2.25, 2.6);
     const traceStep = mix(-0.6, run.length - 0.3, inner[TRACE]);
     const firstRun = inner[RUN] * (run.length - 1);
@@ -1199,6 +1271,13 @@
       mesh.fade(during(inner[CLOSING], ANSWER_AT[i], ANSWER_AT[i] + 0.1));
     });
 
+    const leaves = 1 - during(inner[SETS], 0.4, 0.5);
+    exampleParts.forEach(({ name, parts }, k) => {
+      name.fade(during(T, 3.6 + k * 0.1, 3.75 + k * 0.1) * leaves);
+      for (const part of parts)
+        part.fade(during(inner[SETS], 0.04 + k * 0.09, 0.1 + k * 0.09) * leaves);
+    });
+
     // The lattice of the last updated point is enlarged; the one before it returns.
     const updates = solve.flatMap((s, i) => (s.set && i <= solving ? [i] : [])),
       updated = updates.at(-1) ?? -1,
@@ -1217,21 +1296,21 @@
       const inDuty =
         duties.reduce(
           (o, d, k) =>
-            (d.boxes.includes(key)
+            (d.marks.includes(key)
               ? during(duty, k + 0.2, k + 0.35)
               : k === 1 && d.from === key
                 ? during(duty, k + 0.02, k + 0.15)
                 : 0) || o,
           0,
         ) * dutyFade;
-      // In the solver's scene the glass shows the value the solver has so far.
+      // In the solver's scene the tile prints the value the solver has so far.
       const at = changes.findLastIndex(({ step }) => step <= solving),
         change = changes[at],
         previous = changes[at - 1]?.value;
       const update = change ? during(solving - change.step, 0.35, 0.85) : 0;
       const inSolver = T > 7.2 && T < 8.5,
         leaving = during(T, 8.1, 8.45);
-      const glassy = inSolver ? leaving : clamp(boxes + inDuty);
+      const marked = inSolver ? leaving : clamp(described + inDuty);
       const lift = key === focus ? (came === key ? 1 : arrive) : key === came ? 1 - arrive : 0;
       lattices[key].pose({
         lift: lift * working,
@@ -1241,15 +1320,10 @@
         change: update,
       });
       for (const row of node.rows) {
-        const lo = mix(row.before.lo, row.after.lo, split),
-          hi = mix(row.before.hi, row.after.hi, split);
-        row.shell.scale.set(
-          Math.max(0.01, (laneX(hi) - laneX(lo)) * mix(0.2, 1, glassy)),
-          0.46,
-          0.5,
-        );
-        row.shell.position.set((laneX(lo) + laneX(hi)) / 2, 0.43, row.z);
-        row.shell.fade(glassy);
+        row.letter.fade(1 - marked);
+        row.descriptions[0].fade(marked * (1 - split));
+        row.descriptions[1].fade(marked * split);
+        for (const { mesh, was, is } of row.rings) mesh.fade(marked * mix(was, is, split));
         row.lane.visible = T > 1.3 && !(T > 6.6 && T < 8.4);
         for (const { marble, step: k } of row.marbles) {
           const o = visited(k) * concrete;
@@ -1455,7 +1529,7 @@
     });
 
     signs[0].forEach((s) => {
-      s.fade(during(T, 3.8, 4) * (1 - during(T, 4.4, 4.6)));
+      s.fade(during(inner[SETS], 0.75, 0.85) * (1 - during(T, 4.4, 4.6)));
     });
     signs[1].forEach((s) => {
       s.fade(during(T, 4.8, 5) * (1 - during(T, 5.35, 5.6)) + during(T, 9.5, 9.9) * stays);
@@ -1501,6 +1575,7 @@
     [TRACE]: [CALL, BACK, AGAIN, END, run.length - 1].map(
       (step) => (step + 0.6 + 0.6) / (run.length + 0.3),
     ),
+    [SETS]: [1],
     [DUTIES]: duties.map((_, k) => (k + 0.88) / duties.length),
     [SYSTEM]: [0.3, 0.63, 1],
     [SOLVER]: [1],
