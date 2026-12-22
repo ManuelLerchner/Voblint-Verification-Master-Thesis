@@ -632,6 +632,9 @@ jobs:
       - name: Site links and what playground links open (no build needed)
         run: pixi run pages-links
 
+      - name: Gallery images match the figures they show
+        run: pixi run gallery-check
+
 
       - name: Fixture reader, example corpus and playground links
         run: pixi run pages-scripts-check

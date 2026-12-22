@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Voblint Gallery: Abstract Interpretation in Pictures</title>
+  <meta name="description" content="Figures from a static analyzer proved sound in Isabelle/HOL: abstract interpretation, activation traces, calling contexts, a top-down solver and its proof.">
+  <meta name="author" content="Manuel Lerchner">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <link rel="canonical" href="https://manuellerchner.github.io/Voblint-Verification-Master-Thesis/gallery.html">
+  <link rel="sitemap" type="application/xml" href="sitemap.xml">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Voblint">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:url" content="https://manuellerchner.github.io/Voblint-Verification-Master-Thesis/gallery.html">
+  <meta property="og:title" content="Voblint Gallery: Abstract Interpretation in Pictures">
+  <meta property="og:description" content="Figures from a static analyzer proved sound in Isabelle/HOL: abstract interpretation, activation traces, calling contexts, a top-down solver and its proof.">
+  <meta property="og:image" content="https://manuellerchner.github.io/Voblint-Verification-Master-Thesis/assets/animation-overview.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Program points as tiles with number lines. Every marble, a value from a real run, lies inside the ring of its abstract value.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Voblint Gallery: Abstract Interpretation in Pictures">
+  <meta name="twitter:description" content="Figures from a static analyzer proved sound in Isabelle/HOL: abstract interpretation, activation traces, calling contexts, a top-down solver and its proof.">
+  <meta name="twitter:image" content="https://manuellerchner.github.io/Voblint-Verification-Master-Thesis/assets/animation-overview.png">
+  <meta name="twitter:image:alt" content="Program points as tiles with number lines. Every marble, a value from a real run, lies inside the ring of its abstract value.">
+  <link rel="icon" type="image/png" sizes="256x256" href="assets/favicon.png">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="explainer.css">
+  <link rel="stylesheet" href="gallery.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "ImageGallery",
+    "@id": "https://manuellerchner.github.io/Voblint-Verification-Master-Thesis/gallery.html#gallery",
+    "url": "https://manuellerchner.github.io/Voblint-Verification-Master-Thesis/gallery.html",
+    "name": "Voblint Gallery: Abstract Interpretation in Pictures",
+    "description": "Figures from a static analyzer proved sound in Isabelle/HOL: abstract interpretation, activation traces, calling contexts, a top-down solver and its proof.",
+    "inLanguage": "en",
+    "author": {
+      "@type": "Person",
+      "name": "Manuel Lerchner"
+    },
+    "isPartOf": {
+      "@id": "https://manuellerchner.github.io/Voblint-Verification-Master-Thesis/#article"
+    },
+    "image": [
+      {
+        "@type": "ImageObject",
+        "contentUrl": "https://manuellerchner.github.io/Voblint-Verification-Master-Thesis/assets/playground-overview.png",
+        "name": "The Voblint playground in the browser",
+        "caption": "The playground runs the analyzer generated from Isabelle in your browser. Here it combines the interval and order analyses on one program, with each verdict beside its line.",
+        "width": 2558,
+        "height": 2856,
+        "creator": {
+          "@type": "Person",
+          "name": "Manuel Lerchner"
+        }
+      },
+      {
+        "@type": "ImageObject",
+        "contentUrl": "https://manuellerchner.github.io/Voblint-Verification-Master-Thesis/assets/animation-overview.png",
+        "name": "A static analysis in 3D",
+        "caption": "A scene from the animation, which follows one program from source to verdict. Marbles are values from a real run. Rings mark the numbers the analysis allows, and no marble lies outside them.",
+        "width": 1200,
+        "height": 630,
+        "creator": {
+          "@type": "Person",
+          "name": "Manuel Lerchner"
+        }
+      },
+      {
+        "@type": "ImageObject",
+        "contentUrl": "https://manuellerchner.github.io/Voblint-Verification-Master-Thesis/assets/gallery/abstract-interpretation-vs-testing.png",
+        "name": "Testing and abstract interpretation",
+        "caption": "Tests check the runs you try. Abstract interpretation computes one region that contains every run, so if the region avoids the bad states, all runs do.",
+        "width": 1613,
+        "height": 624,
+        "creator": {
+          "@type": "Person",
+          "name": "Manuel Lerchner"
+        }
+      },
+      {
+        "@type": "ImageObject",
+        "contentUrl": "https://manuellerchner.github.io/Voblint-Verification-Master-Thesis/assets/gallery/program-to-control-flow-graph.png",
+        "name": "From a program to its control-flow graph",
+        "caption": "Voblint compiles a program into a control-flow graph with one node per statement. The loop becomes a cycle, and each edge carries the assignment or condition it stands for.",
+        "width": 1538,
+        "height": 735,
+        "creator": {
+          "@type": "Person",
+          "name": "Manuel Lerchner"
+        }
+      },
+      {
+        "@type": "ImageObject",
+        "contentUrl": "https://manuellerchner.github.io/Voblint-Verification-Master-Thesis/assets/gallery/activation-trace-nested-calls.png",
+        "name": "An activation trace with nested calls",
+        "caption": "One run of a recursive program, with a box for every procedure call. The soundness proof uses this nested form because it keeps the steps of each call together.",
+        "width": 1613,
+        "height": 779,
+        "creator": {
+          "@type": "Person",
+          "name": "Manuel Lerchner"
+        }
+      },
+      {
+        "@type": "ImageObject",
+        "contentUrl": "https://manuellerchner.github.io/Voblint-Verification-Master-Thesis/assets/gallery/calling-contexts-interval-analysis.png",
+        "name": "Calling contexts",
+        "caption": "With call strings of depth 2, the analysis keeps the two paths into scale apart and proves the check. With depth 1 they share a context and the check stays UNKNOWN.",
+        "width": 1613,
+        "height": 885,
+        "creator": {
+          "@type": "Person",
+          "name": "Manuel Lerchner"
+        }
+      },
+      {
+        "@type": "ImageObject",
+        "contentUrl": "https://manuellerchner.github.io/Voblint-Verification-Master-Thesis/assets/solve-replay-still.png",
+        "name": "The top-down solver at work",
+        "caption": "The playground can replay a solve step by step. The solver asks for the exit of main first and works back to what it depends on. Highlighted points are still on its call stack.",
+        "width": 2088,
+        "height": 1472,
+        "creator": {
+          "@type": "Person",
+          "name": "Manuel Lerchner"
+        }
+      },
+      {
+        "@type": "ImageObject",
+        "contentUrl": "https://manuellerchner.github.io/Voblint-Verification-Master-Thesis/assets/gallery/verified-static-analyzer-trust-boundary.png",
+        "name": "What is proved and what is trusted",
+        "caption": "Isabelle/HOL proves the part from the parsed program to the verdicts. The parser, the display code, the code generator and the toolchain lie outside the theorem.",
+        "width": 1613,
+        "height": 602,
+        "creator": {
+          "@type": "Person",
+          "name": "Manuel Lerchner"
+        }
+      },
+      {
+        "@type": "ImageObject",
+        "contentUrl": "https://manuellerchner.github.io/Voblint-Verification-Master-Thesis/assets/proof-galaxy-overview.png",
+        "name": "The proof as a galaxy",
+        "caption": "Every star is a proved fact of the Isabelle development. Lines show which facts a proof uses, with the end-to-end soundness theorem in the middle.",
+        "width": 1200,
+        "height": 630,
+        "creator": {
+          "@type": "Person",
+          "name": "Manuel Lerchner"
+        }
+      },
+      {
+        "@type": "ImageObject",
+        "contentUrl": "https://manuellerchner.github.io/Voblint-Verification-Master-Thesis/assets/proof-map-treemap.png",
+        "name": "The formalization as a treemap",
+        "caption": "Each mark is an exported fact, constant, type or locale. Blocks group them by session and theory.",
+        "width": 1866,
+        "height": 1348,
+        "creator": {
+          "@type": "Person",
+          "name": "Manuel Lerchner"
+        }
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <nav class="site-nav" aria-label="Site">
+    <div class="page-shell site-nav-inner">
+      <a class="site-brand" href="index.html">
+        <img src="assets/favicon.png" alt="" width="28" height="28">
+        <span>Voblint</span>
+      </a>
+      <ul class="site-links">
+        <li><a href="index.html">How it works</a></li>
+        <li><a href="animation.html">Animation</a></li>
+        <li><a href="profiling.html">Profiling</a></li>
+        <li><a href="proof-map.html">Proof map</a></li>
+        <li><a href="formalization.pdf">Formalization</a></li>
+        <li><a href="thesis.pdf">Thesis</a></li>
+        <li><a href="paper.pdf">Paper</a></li>
+        <li><a href="slides.pdf">Slides</a></li>
+        <li class="site-actions">
+          <a class="nav-icon" href="https://github.com/ManuelLerchner/Voblint-Verification-Master-Thesis" target="_blank" rel="noreferrer" title="GitHub">
+            <i class="fa-brands fa-github" aria-hidden="true"></i><span class="visually-hidden">GitHub</span>
+          </a>
+          <a class="nav-cta" href="playground.html">
+            <i class="fa-solid fa-play" aria-hidden="true"></i> Playground
+          </a>
+        </li>
+      </ul>
+    </div>
+  </nav>
+
+  <header class="explainer-hero">
+    <div class="page-shell">
+      <p class="eyebrow">Gallery</p>
+      <h1>Voblint in pictures</h1>
+      <p class="hero-lead">Still images of the site's figures. Each one links to the page that explains it, where many of them move or respond to clicks.</p>
+    </div>
+  </header>
+
+  <main class="page-shell pictures">
+      <figure class="picture">
+        <a href="assets/playground-overview.png"><img src="assets/playground-overview.png" alt="The Voblint playground: a VIMP program with inline abstract values and PROVED, REFUTED, DEAD and WARNING markers, next to its control-flow graph and the state inspector." width="2558" height="2856"></a>
+        <figcaption>
+          <h2>The Voblint playground in the browser</h2>
+          <p>The playground runs the analyzer generated from Isabelle in your browser. Here it combines the interval and order analyses on one program, with each verdict beside its line.</p>
+          <p><a href="playground.html">Open the playground</a></p>
+        </figcaption>
+      </figure>
+      <figure class="picture">
+        <a href="assets/animation-overview.png"><img src="assets/animation-overview.png" alt="Program points as tiles with number lines. Every marble, a value from a real run, lies inside the ring of its abstract value." width="1200" height="630"></a>
+        <figcaption>
+          <h2>A static analysis in 3D</h2>
+          <p>A scene from the animation, which follows one program from source to verdict. Marbles are values from a real run. Rings mark the numbers the analysis allows, and no marble lies outside them.</p>
+          <p><a href="animation.html">Watch the animation</a></p>
+        </figcaption>
+      </figure>
+      <figure class="picture">
+        <a href="assets/gallery/abstract-interpretation-vs-testing.png"><img src="assets/gallery/abstract-interpretation-vs-testing.png" alt="Left: four tested runs pass and an untested run stays unknown. Right: abstract interpretation reports one region that contains every run and does not touch the bad states." width="1613" height="624" loading="lazy"></a>
+        <figcaption>
+          <h2>Testing and abstract interpretation</h2>
+          <p>Tests check the runs you try. Abstract interpretation computes one region that contains every run, so if the region avoids the bad states, all runs do.</p>
+          <p><a href="index.html#abstract-interpretation">Read about abstract interpretation</a></p>
+        </figcaption>
+      </figure>
+      <figure class="picture">
+        <a href="assets/gallery/program-to-control-flow-graph.png"><img src="assets/gallery/program-to-control-flow-graph.png" alt="A counting loop in VIMP next to its control-flow graph, with a node for each statement and a cycle for the loop." width="1538" height="735" loading="lazy"></a>
+        <figcaption>
+          <h2>From a program to its control-flow graph</h2>
+          <p>Voblint compiles a program into a control-flow graph with one node per statement. The loop becomes a cycle, and each edge carries the assignment or condition it stands for.</p>
+          <p><a href="index.html#solver">See how the graph is built</a></p>
+        </figcaption>
+      </figure>
+      <figure class="picture">
+        <a href="assets/gallery/activation-trace-nested-calls.png"><img src="assets/gallery/activation-trace-nested-calls.png" alt="The steps of a recursive program drawn as nested boxes, one box per procedure activation of main, sum and dec." width="1613" height="779" loading="lazy"></a>
+        <figcaption>
+          <h2>An activation trace with nested calls</h2>
+          <p>One run of a recursive program, with a box for every procedure call. The soundness proof uses this nested form because it keeps the steps of each call together.</p>
+          <p><a href="index.html#trace">Read about activation traces</a></p>
+        </figcaption>
+      </figure>
+      <figure class="picture">
+        <a href="assets/gallery/calling-contexts-interval-analysis.png"><img src="assets/gallery/calling-contexts-interval-analysis.png" alt="Call-string contexts of depth two: scale and wrap get one copy per call path, and the check a == 2 is proved." width="1613" height="885" loading="lazy"></a>
+        <figcaption>
+          <h2>Calling contexts</h2>
+          <p>With call strings of depth 2, the analysis keeps the two paths into <code>scale</code> apart and proves the check. With depth 1 they share a context and the check stays <code>UNKNOWN</code>.</p>
+          <p><a href="index.html#settings">Compare the context policies</a></p>
+        </figcaption>
+      </figure>
+      <figure class="picture">
+        <a href="assets/solve-replay-still.png"><img src="assets/solve-replay-still.png" alt="Solver replay at step 70 of 155: a control-flow graph with queried and stable program points, beside the solver's trace." width="2088" height="1472" loading="lazy"></a>
+        <figcaption>
+          <h2>The top-down solver at work</h2>
+          <p>The playground can replay a solve step by step. The solver asks for the exit of <code>main</code> first and works back to what it depends on. Highlighted points are still on its call stack.</p>
+          <p><a href="index.html#replay">Read about the solver replay</a></p>
+        </figcaption>
+      </figure>
+      <figure class="picture">
+        <a href="assets/gallery/verified-static-analyzer-trust-boundary.png"><img src="assets/gallery/verified-static-analyzer-trust-boundary.png" alt="Pipeline from source text to result: compiler, equations, TD solver and result are proved in Isabelle/HOL; the parser, output adapters and the toolchain lie outside the proof." width="1613" height="602" loading="lazy"></a>
+        <figcaption>
+          <h2>What is proved and what is trusted</h2>
+          <p>Isabelle/HOL proves the part from the parsed program to the verdicts. The parser, the display code, the code generator and the toolchain lie outside the theorem.</p>
+          <p><a href="index.html#verified">See the trust boundary</a></p>
+        </figcaption>
+      </figure>
+      <figure class="picture">
+        <a href="assets/proof-galaxy-overview.png"><img src="assets/proof-galaxy-overview.png" alt="Proved facts as stars, colored by session, around the end-to-end soundness theorem." width="1200" height="630" loading="lazy"></a>
+        <figcaption>
+          <h2>The proof as a galaxy</h2>
+          <p>Every star is a proved fact of the Isabelle development. Lines show which facts a proof uses, with the end-to-end soundness theorem in the middle.</p>
+          <p><a href="proof-galaxy.html">Explore the proof galaxy</a></p>
+        </figcaption>
+      </figure>
+      <figure class="picture">
+        <a href="assets/proof-map-treemap.png"><img src="assets/proof-map-treemap.png" alt="Treemap of exported Isabelle entities, grouped into session blocks and theory tiles and colored by dependency layer." width="1866" height="1348" loading="lazy"></a>
+        <figcaption>
+          <h2>The formalization as a treemap</h2>
+          <p>Each mark is an exported fact, constant, type or locale. Blocks group them by session and theory.</p>
+          <p><a href="proof-map.html?view=treemap">Explore the proof map</a></p>
+        </figcaption>
+      </figure>
+  </main>
+
+  <footer class="site-footer">
+    <div class="page-shell footer-content">
+      <span>Master&apos;s thesis &middot; Manuel Lerchner &middot; supervised by <a href="https://www.cs.cit.tum.de/pl/personen/alexandra-grass/" target="_blank" rel="noreferrer">Alexandra Gra&szlig;</a> and <a href="https://www.cs.cit.tum.de/pl/personen/helmut-seidl/" target="_blank" rel="noreferrer">Helmut Seidl</a></span>
+      <a
+        href="https://github.com/ManuelLerchner/Voblint-Verification-Master-Thesis"
+        target="_blank"
+        rel="noreferrer"
+      >
+        <i class="fa-brands fa-github" aria-hidden="true"></i>
+        <span>GitHub repository</span>
+      </a>
+    </div>
+    <p class="page-shell logo-credits">
+      Logos belong to their projects: Isabelle (from the Isabelle distribution), Goblint
+      (<a href="https://github.com/goblint/logo" target="_blank" rel="noreferrer">goblint/logo</a>, CC BY 4.0),
+      OCaml (<a href="https://github.com/ocaml/ocaml-logo" target="_blank" rel="noreferrer">ocaml/ocaml-logo</a>, Unlicense),
+      WebAssembly (<a href="https://github.com/WebAssembly/web-assembly-logo" target="_blank" rel="noreferrer">WebAssembly/web-assembly-logo</a>, CC0).
+    </p>
+  </footer>
+</body>
+</html>

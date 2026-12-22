@@ -1,0 +1,47 @@
+.pictures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr));
+  gap: 28px;
+  padding-block: 40px 74px;
+}
+
+.picture {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  overflow: hidden;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+}
+
+.picture img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: contain;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+.picture figcaption {
+  margin: 0;
+  padding: 18px 22px 22px;
+}
+
+.picture h2 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.picture p {
+  margin: 8px 0 0;
+}
+
+/* The tall playground capture would shrink to a strip; its top shows the program. */
+.picture img[src$="playground-overview.png"] {
+  object-fit: cover;
+  object-position: top;
+}
