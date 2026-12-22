@@ -663,6 +663,13 @@
           .map((x) => `${x}=${value[x]}`)
           .join(" ") + (key.endsWith("exit_count") ? ` ret=${value["#ret"]}` : "")
       : "⊥";
+  const pointName = (key) => {
+    const [copy, point] = key.split("/");
+    return (
+      point.split("_")[0] +
+      (copy === "two" ? "₂" : copy === "one" ? "₁" : point.includes("_") ? " of main" : "")
+    );
+  };
   // What the solver knows after each step: who is being evaluated, who lost
   // its stability, and how often each equation was evaluated.
   const known = { "main/exit_main": { visits: 1, busy: true, stale: false } };
@@ -689,13 +696,9 @@
     const i = begins.findLastIndex((b) => b <= clock);
     return i + Math.min(1, (clock - begins[i]) / pace[i]);
   };
-  // The interval lattice around 0, 1 and 2, on a wall behind the graph. An
-  // infinite bound is drawn at -2 or 4; dashed lines skip infinitely many elements.
-  const board = new THREE.Group();
-  board.position.set(5, 4.6, -10.2);
-  board.rotation.x = -0.42;
-  scene.add(board);
-  board.updateMatrixWorld();
+  // Every unknown holds its own value, so every point carries its own copy of the
+  // interval lattice around 0, 1 and 2. An infinite bound is drawn at -2 or 4;
+  // dashed lines skip infinitely many elements.
   const perch = (l, h) => V((l + h - 2) * 1.95, (h - l) * 1.5, 0);
   const FLOORLESS = V(0, -2.1, 0);
   const boardSpot = (interval) => {
@@ -744,86 +747,117 @@
     ["[-∞,2]", "⊤"],
     ["[0,+∞]", "⊤"],
   ];
-  const boardParts = [];
   const strokes = (pairs, material) => {
-    const lines = new THREE.LineSegments(
-      new THREE.BufferGeometry().setFromPoints(
-        pairs.flatMap((pair) => pair.map((x) => boardSpot(x))),
-      ),
-      material,
+    const geometry = new THREE.BufferGeometry().setFromPoints(
+      pairs.flatMap((pair) => pair.map((x) => boardSpot(x))),
     );
+    const lines = new THREE.LineSegments(geometry, material);
     lines.computeLineDistances();
-    board.add(lines);
+    return () => new THREE.LineSegments(geometry, material);
   };
-  strokes(BELOW, new THREE.LineBasicMaterial({ color: tint(0x7b8688) }));
-  strokes(
-    FAR,
-    new THREE.LineDashedMaterial({ color: tint(0x7b8688), dashSize: 0.22, gapSize: 0.18 }),
-  );
+  const diagram = [
+    strokes(BELOW, new THREE.LineBasicMaterial({ color: tint(0x7b8688) })),
+    strokes(
+      FAR,
+      new THREE.LineDashedMaterial({ color: tint(0x7b8688), dashSize: 0.22, gapSize: 0.18 }),
+    ),
+  ];
+  // Only the enlarged lattice is big enough to read, so one set of names is enough.
+  const legend = new THREE.Group();
   for (const cell of ["", ...CELLS]) {
-    const name = text(cell || "⊥", { height: 0.72, color: "#3c4446", fill: "#e4e7e6", pad: 2 });
+    const name = text(cell || "⊥", { height: 0.78, color: "#3c4446", fill: "#e4e7e6", pad: 2 });
     name.position.copy(boardSpot(cell)).add(V(0, -0.62, 0.02));
     const dot = ball(0.15, 0x7b8688);
+    dot.castShadow = false;
     dot.position.copy(boardSpot(cell));
-    board.add(name, dot);
-    boardParts.push(name);
+    legend.add(name, dot);
   }
-  // Each time a loop head changes, an arc records the jump.
-  const jumps = Object.keys(history)
-    .filter(loopHead)
-    .flatMap((key) =>
-      history[key].map(({ step, value }, k) => {
-        const from = boardSpot(history[key][k - 1]?.value.i),
-          to = boardSpot(value.i),
-          grows = to.y > from.y;
-        const across = to.clone().sub(from),
-          bulge = V(-across.y, across.x, 0)
-            .normalize()
-            .multiplyScalar(k ? 1.5 : 0.5);
-        const curve = new THREE.QuadraticBezierCurve3(
-          from,
-          from
-            .clone()
-            .lerp(to, 0.5)
-            .add(bulge)
-            .add(V(0, 0, 0.4)),
-          to,
-        );
-        const material = solid(k === 0 ? COLOR.value : grows ? COLOR.bad : COLOR.good, 0.999);
-        const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 40, 0.07, 8), material);
-        const parts = [tube];
-        if (k) {
-          const word = text(grows ? "widen" : "narrow", {
-            height: 0.7,
-            color: "#ffffff",
-            fill: css(grows ? COLOR.bad : COLOR.good),
-            pad: 8,
-          });
-          word.position
-            .copy(curve.getPoint(0.5))
-            .add(V((Math.sign(bulge.x) * word.width) / 2, 0, 0.3));
-          parts.push(word);
+  // At a loop head, an arc records each jump of the loop counter.
+  const jumpsOf = (key) =>
+    history[key].map(({ step, value }, k) => {
+      const from = boardSpot(history[key][k - 1]?.value.i),
+        to = boardSpot(value.i),
+        grows = to.y > from.y;
+      const across = to.clone().sub(from),
+        bulge = V(-across.y, across.x, 0)
+          .normalize()
+          .multiplyScalar(k ? 1.5 : 0.5);
+      const curve = new THREE.QuadraticBezierCurve3(
+        from,
+        from
+          .clone()
+          .lerp(to, 0.5)
+          .add(bulge)
+          .add(V(0, 0, 0.4)),
+        to,
+      );
+      const material = solid(k === 0 ? COLOR.value : grows ? COLOR.bad : COLOR.good, 0.999);
+      const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 40, 0.09, 8), material);
+      const word =
+        k > 0 &&
+        text(grows ? "widen" : "narrow", {
+          height: 0.7,
+          color: "#ffffff",
+          fill: css(grows ? COLOR.bad : COLOR.good),
+          pad: 8,
+        });
+      if (word)
+        word.position
+          .copy(curve.getPoint(0.5))
+          .add(V((Math.sign(bulge.x) * word.width) / 2, 0, 0.3));
+      return {
+        meshes: word ? [tube, word] : [tube],
+        show: (solving, lift) => {
+          const o = during(solving, step + 0.35, step + 0.85);
+          tube.geometry.setDrawRange(0, Math.floor(o * 40) * 48);
+          tube.visible = o > 0.01;
+          if (word) word.fade(during(o, 0.6, 1) * lift);
+        },
+      };
+    });
+  const SMALL = V(0.23, 0.085, 0.085),
+    LARGE = V(0.78, 0.78, 0.78);
+  // Enlarged, a lattice floats behind the graph, above the column of its point.
+  const raised = (key) =>
+    V(clamp(nodes[key].home.x + (key.startsWith("one/") ? SHIFT.x : 0), -2.6, 13), 4.2, -10);
+  const lattices = Object.fromEntries(
+    Object.entries(nodes).map(([key, node]) => {
+      const group = new THREE.Group();
+      const jumps = loopHead(key) ? jumpsOf(key) : [];
+      const beads = variables(key).map((name, i) => {
+        const bead = ball(0.34, node.color),
+          letter = text(name, { height: 0.8, color: "#ffffff" });
+        bead.castShadow = false;
+        letter.position.z = 0.4;
+        bead.add(letter);
+        return { name, bead, side: i ? 1 : -1 };
+      });
+      group.add(
+        ...diagram.map((lines) => lines()),
+        ...jumps.flatMap((j) => j.meshes),
+        ...beads.map((b) => b.bead),
+      );
+      scene.add(group);
+      const low = spot(key, 1.6, 0.52, 0.55),
+        high = raised(key);
+      // `lift` runs from 0, standing on the tile, to 1, enlarged above the graph.
+      const pose = ({ o, lift, solving, before, after, change }) => {
+        group.visible = o > 0.01;
+        if (!group.visible) return;
+        group.position.lerpVectors(low, high, lift);
+        group.rotation.x = mix(-0.8, -0.65, lift);
+        group.scale.lerpVectors(SMALL, LARGE, lift).multiplyScalar(o);
+        const size = mix(5, 1, lift);
+        for (const { name, bead, side } of beads) {
+          bead.position
+            .lerpVectors(boardSpot(before?.[name]), boardSpot(after?.[name]), change)
+            .add(V(side * mix(0.75, 0.36, lift), 0, 0.25 * size));
+          // The small lattice is stretched sideways; its beads stay round.
+          bead.scale.set((size * group.scale.y) / group.scale.x, size, size);
         }
-        board.add(...parts);
-        return {
-          key,
-          step,
-          show: (o) => {
-            tube.geometry.setDrawRange(0, Math.floor(o * 40) * 48);
-            tube.visible = o > 0.01;
-            parts[1]?.fade(during(o, 0.6, 1));
-          },
-        };
-      }),
-    );
-  const beads = Object.fromEntries(
-    ["a", "b", "n", "i"].map((name) => {
-      const bead = ball(0.34, COLOR.main);
-      const letter = text(name, { height: 0.8, color: "#ffffff" });
-      letter.position.z = 0.4;
-      bead.add(letter);
-      board.add(bead);
-      return [name, bead];
+        for (const j of jumps) j.show(solving, lift);
+      };
+      return [key, { group, pose }];
     }),
   );
   const thread = new THREE.Line(
@@ -832,54 +866,32 @@
   );
   thread.frustumCulled = false;
   scene.add(thread);
-  // The new value hovers over the point that just received it.
+  // The new value is written above the enlarged lattice.
   const notes = solve.map((s) => {
     if (!s.set) return null;
     const note = billboard(
-      text(describe(s.set, s.value), {
+      text(`${pointName(s.set)}: ${describe(s.set, s.value)}`, {
         height: 0.62,
         color: "#ffffff",
         fill: css(nodes[s.set].color),
         pad: 10,
       }),
     );
-    note.position.copy(spot(s.set, 1.4, 1.5, 0));
+    note.position.copy(raised(s.set)).add(V(0, 7, -4.6));
     note.renderOrder = 6;
     scene.add(note);
     return note;
   });
-  const eater = new THREE.Group();
-  const jaws = [1, -1].map((side) => {
-    const jaw = new THREE.Mesh(
-      new THREE.SphereGeometry(0.5, 28, 16, 0, Math.PI * 2, 0, Math.PI / 2),
-      new THREE.MeshStandardMaterial({
-        color: tint(COLOR.solver),
-        roughness: 0.3,
-        side: THREE.DoubleSide,
-      }),
-    );
-    if (side < 0) jaw.scale.y = -1;
-    jaw.castShadow = true;
-    const hinge = new THREE.Group();
-    hinge.add(jaw);
-    eater.add(hinge);
-    return hinge;
-  });
-  const eye = ball(0.075, 0xffffff);
-  eye.position.set(0.02, 0.26, 0.42);
-  jaws[0].add(eye);
-  scene.add(eater);
+  // Marks where the solver works; the question mark shows while it asks.
+  const marker = ball(0.42, COLOR.solver),
+    asks = billboard(text("?", { height: 0.8, color: "#ffffff" }));
+  asks.renderOrder = 7;
+  asks.material.depthTest = false;
+  scene.add(marker, asks);
   const seedToken = ball(0.24, COLOR.solver);
   scene.add(seedToken);
-  const eaterSpot = (key) => spot(key, -0.9, 0.8);
+  const markerSpot = (key) => spot(key, -0.9, 0.8);
   const solverState = document.getElementById("solver-state");
-  const pointName = (key) => {
-    const [copy, point] = key.split("/");
-    return (
-      point.split("_")[0] +
-      (copy === "two" ? "₂" : copy === "one" ? "₁" : point.includes("_") ? " of main" : "")
-    );
-  };
   const narrate = (s) => {
     if (!s) return "Every value starts at ⊥.\nWhat holds at the exit of main?";
     if (s.ask)
@@ -1012,7 +1024,7 @@
     // The equations range over the whole split graph, so every copy stays in view.
     [[0, V(5.3, 36, 23), V(5.3, 0, 0.2)]],
     [[0, V(5.3, 36, 23), V(5.3, 0, 0.2)]],
-    [[0, V(3.4, 28, 37.5), V(3.4, 4.2, -3)]],
+    [[0, V(5.2, 34.5, 28), V(5.2, 3, -3.2)]],
     [[0, V(13, 10, 10), V(5.4, 0.6, -1.6)]],
     [[0, V(4.6, 25, 33.5), V(5.2, 0.5, 0.4)]],
   ];
@@ -1061,7 +1073,6 @@
   resize();
 
   // ---------------------------------------------------------------- one frame
-  let heading = V(0, 0, -1);
   const RUN = 2,
     TRACE = 3,
     DUTIES = 6,
@@ -1105,6 +1116,12 @@
       mesh.fade(end ? 1 - during(T, 1.12, 1.3) : 1 - during(T, 0.15, 0.45));
     });
 
+    // The lattice of the last updated point is enlarged; the one before it returns.
+    const updates = solve.flatMap((s, i) => (s.set && i <= solving ? [i] : [])),
+      updated = updates.at(-1) ?? -1,
+      focus = solve[updated]?.set,
+      came = solve[updates.at(-2)]?.set,
+      arrive = during(solving - updated, 0, 0.3);
     for (const [key, node] of Object.entries(nodes)) {
       const owner = key.split("/")[0],
         one = owner === "one",
@@ -1129,23 +1146,21 @@
         change = changes[at],
         previous = changes[at - 1]?.value;
       const update = change ? during(solving - change.step, 0.35, 0.85) : 0;
-      const settled = change ? (previous ? 1 : update) : 0;
       const inSolver = T > 7.2 && T < 8.5,
         leaving = during(T, 8.1, 8.45);
-      const glassy = node.dead
-        ? 0
-        : inSolver
-          ? mix(settled * working, 1, leaving)
-          : clamp(boxes + inDuty);
+      const glassy = node.dead ? 0 : inSolver ? leaving : clamp(boxes + inDuty);
+      const lift = key === focus ? (came === key ? 1 : arrive) : key === came ? 1 - arrive : 0;
+      lattices[key].pose({
+        o: working,
+        lift,
+        solving,
+        before: previous,
+        after: change?.value,
+        change: update,
+      });
       for (const row of node.rows) {
-        let lo = mix(row.before.lo, row.after.lo, split),
+        const lo = mix(row.before.lo, row.after.lo, split),
           hi = mix(row.before.hi, row.after.hi, split);
-        if (inSolver && change) {
-          const now = parse(change.value[row.name]),
-            old = parse((previous ?? change.value)[row.name]);
-          lo = mix(mix(old.lo, now.lo, update), row.after.lo, leaving);
-          hi = mix(mix(old.hi, now.hi, update), row.after.hi, leaving);
-        }
         row.shell.scale.set(
           Math.max(0.01, (laneX(hi) - laneX(lo)) * mix(0.2, 1, glassy)),
           0.46,
@@ -1153,14 +1168,14 @@
         );
         row.shell.position.set((laneX(lo) + laneX(hi)) / 2, 0.43, row.z);
         row.shell.fade(glassy);
-        row.lane.visible = T > 1.3 && !node.dead && !(T > 6.6 && T < 8.4 && settled < 0.5);
+        row.lane.visible = T > 1.3 && !node.dead && !(T > 6.6 && T < 8.4);
         for (const { marble, step: k } of row.marbles) {
           const o = visited(k) * concrete;
           marble.visible = o > 0.01;
           marble.scale.setScalar(Math.max(0.001, o));
         }
       }
-      node.bottom.fade(node.dead ? during(T, 1.2, 1.5) : inSolver ? working * (1 - settled) : 0);
+      node.bottom.fade(node.dead ? during(T, 1.2, 1.5) * (1 - working) : 0);
       const status = states[Math.floor(solving)]?.[key],
         turn = system.findIndex((e) => e.key === key);
       const writing =
@@ -1273,24 +1288,21 @@
       u = solving - current;
     const goalOf = (s) => (s.seed ? s.from : (s.ask ?? s.set));
     const route = [
-      eaterSpot(current ? goalOf(solve[current - 1]) : "main/exit_main"),
-      ...(step.from ? [eaterSpot(step.from)] : []),
-      eaterSpot(goalOf(step)),
+      markerSpot(current ? goalOf(solve[current - 1]) : "main/exit_main"),
+      ...(step.from ? [markerSpot(step.from)] : []),
+      markerSpot(goalOf(step)),
     ].filter((p, i, all) => !i || p.distanceTo(all[i - 1]) > 0.1);
     const along = clamp(u / 0.7) * (route.length - 1),
       leg = Math.min(Math.floor(along), Math.max(0, route.length - 2)),
       was = route[leg],
       here = route[leg + 1] ?? was;
     const walk = ease(clamp(along - leg));
-    eater.position.lerpVectors(was, here, walk);
-    eater.position.y += Math.sin(Math.PI * walk) * Math.min(3.4, was.distanceTo(here) * 0.2);
-    const way = here.clone().sub(was);
-    heading = way.lengthSq() > 0.1 ? way : heading;
-    const bite = reduced.matches ? 0.35 : 0.08 + 0.42 * Math.abs(Math.sin(seconds * 7));
-    jaws[0].rotation.z = bite;
-    jaws[1].rotation.z = -bite;
-    eater.scale.setScalar(Math.max(0.001, working * 1.25));
-    eater.visible = working > 0.01;
+    marker.position.lerpVectors(was, here, walk);
+    marker.position.y += Math.sin(Math.PI * walk) * Math.min(3.4, was.distanceTo(here) * 0.2);
+    marker.scale.setScalar(Math.max(0.001, working));
+    marker.visible = working > 0.01;
+    asks.position.copy(marker.position);
+    asks.fade(step.ask ? working : 0);
     seedToken.visible = Boolean(step.seed) && working > 0.5;
     if (step.seed) {
       const fly = during(u, 0.1, 0.95);
@@ -1311,50 +1323,19 @@
       );
     });
 
-    // The wall follows the last updated point: its beads first fly to the old
-    // value, then climb or fall to the new one.
-    board.visible = working > 0.01;
-    board.scale.setScalar(Math.max(0.001, working));
-    const updated = solve.findLastIndex((s, i) => s.set && i <= solving),
-      focus = solve[updated]?.set ?? "main/entry_main";
-    const past = (history[focus] ?? []).filter((h) => h.step <= updated),
-      isNew = past.at(-1)?.step === updated;
-    const before = isNew ? past.at(-2)?.value : past.at(-1)?.value,
-      after = past.at(-1)?.value;
-    const earlier = solve.slice(0, Math.max(0, updated));
-    const came = earlier.findLast((s) => s.set),
-      arrive = during(solving - updated, 0, 0.3),
-      change = during(solving - updated, 0.35, 0.85);
-    const shownVars = variables(focus);
-    for (const [name, bead] of Object.entries(beads)) {
-      bead.visible = shownVars.includes(name);
-      const apart = (name === shownVars[0] ? -1 : 1) * 0.36;
-      const start = boardSpot(
-        came?.value && came.set.split("/")[0] === focus.split("/")[0]
-          ? came.value[name]
-          : undefined,
-      );
-      bead.position
-        .copy(start.lerp(boardSpot(before?.[name]), arrive).lerp(boardSpot(after?.[name]), change))
-        .add(V(apart, 0, 0.25));
-      bead.material.color.copy(tint(nodes[focus].color));
+    const enlarged = lattices[focus]?.group;
+    legend.visible = Boolean(enlarged) && arrive > 0.5;
+    if (enlarged && legend.parent !== enlarged) enlarged.add(legend);
+    thread.visible = Boolean(enlarged) && working > 0.9;
+    if (enlarged) {
+      enlarged.updateMatrixWorld();
+      const ends = thread.geometry.attributes.position,
+        tie = enlarged.localToWorld(FLOORLESS.clone()),
+        knot = spot(focus, 1.6, 0.4);
+      ends.setXYZ(0, tie.x, tie.y, tie.z);
+      ends.setXYZ(1, knot.x, knot.y, knot.z);
+      ends.needsUpdate = true;
     }
-    const inLoop = focus.split("/")[0],
-      left = solve.findIndex((s) => s.set === `${inLoop}/exit_count`);
-    jumps.forEach(({ key, step: at, show }) => {
-      show(
-        key.startsWith(`${inLoop}/`)
-          ? during(solving, at + 0.35, at + 0.85) * (1 - during(solving, left, left + 0.5))
-          : 0,
-      );
-    });
-    thread.visible = working > 0.9 && updated >= 0;
-    const ends = thread.geometry.attributes.position,
-      tie = board.localToWorld(beads[shownVars[1]].position.clone()),
-      knot = spot(focus, 1.4, 1.5);
-    ends.setXYZ(0, tie.x, tie.y, tie.z);
-    ends.setXYZ(1, knot.x, knot.y, knot.z);
-    ends.needsUpdate = true;
 
     const finished = clock >= solveEnds,
       state = states[Math.floor(solving)] ?? {};
@@ -1416,11 +1397,6 @@
     camera.position.copy(target).add(offset);
     camera.position.y = Math.max(camera.position.y, 1);
     camera.lookAt(target);
-    // Seen in profile, the mouth opens towards the next point on the screen.
-    const aim = heading.clone().applyQuaternion(camera.quaternion.clone().invert());
-    eater.quaternion
-      .copy(camera.quaternion)
-      .multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 0, 1), Math.atan2(aim.y, aim.x)));
     facing.forEach((object) => {
       object.quaternion.copy(camera.quaternion);
     });
