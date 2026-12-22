@@ -1,7 +1,7 @@
 // Every object's pose is a pure function of the scroll position. Scene i is at
 // rest at film time T = i. A scene with a --dwell stays at rest for that long
 // while its own progress inner[i] runs from 0 to 1. The looping run and the
-// solver depend on the clock instead: the solver plays its trace by itself.
+// solver depend on the clock instead: the solver plays by scrolling its own scene.
 (async () => {
   const COLOR = {
     main: 0x3c4446,
@@ -1427,6 +1427,7 @@
     ),
     [DUTIES]: duties.map((_, k) => (k + 0.88) / duties.length),
     [SYSTEM]: [0.3, 0.63, 1],
+    [SOLVER]: [1],
   };
   const stops = starts.flatMap((start, i) => [
     start,
@@ -1436,7 +1437,14 @@
   const time = () => clamp(scrollY / unit(), 0, finish);
   let playing = false,
     position = 0,
+    written = scrollY,
     goal = null;
+  // Remembers what the browser made of the position, to tell the reader's scrolling apart.
+  const scrollFilm = (to) => {
+    position = to;
+    scrollTo(0, to);
+    written = scrollY;
+  };
   const play = document.getElementById("play");
   const setPlaying = (on) => {
     playing = on;
@@ -1476,25 +1484,34 @@
       { passive: true },
     );
 
-  // The solver runs on its own clock from the moment its scene is reached.
+  // The solver's clock is the scroll position within its scene. Left alone, the
+  // scene scrolls itself; scrolling fast-forwards or rewinds the solve.
   let clock = 0,
+    movedAt = 0,
+    furthest = 0,
     solving = !reduced.matches,
     speed = 1;
+  const clockAt = (u) =>
+    (1 - u) * dwell[SOLVER] * unit() < 1.5 ? solveEnds : clamp(u) * solveEnds;
+  const target = () => clockAt((time() - starts[SOLVER]) / dwell[SOLVER]);
+  const wind = (to) => scrollFilm((starts[SOLVER] + (to / solveEnds) * dwell[SOLVER]) * unit());
   const solvePlay = document.getElementById("solve-play"),
     seek = document.getElementById("solve-seek"),
     solveSpeed = document.getElementById("solve-speed");
   seek.max = solve.length;
   const setSolving = (on) => {
     solving = on;
-    setText(solvePlay, on ? "Pause" : clock >= solveEnds ? "Again" : "Solve");
+    setText(solvePlay, on ? "Pause" : target() >= solveEnds ? "Again" : "Solve");
   };
   const jump = (k) => {
-    clock = k <= 0 ? 0 : begins[k - 1] + pace[k - 1] * 0.98;
+    setPlaying(false);
+    wind(k <= 0 ? 0 : k >= solve.length ? solveEnds : begins[k - 1] + pace[k - 1] * 0.98);
     setSolving(false);
   };
-  const taken = () => begins.findLastIndex((b) => b <= clock) + 1;
+  const taken = () => begins.findLastIndex((b) => b <= target()) + 1;
   solvePlay.addEventListener("click", () => {
-    if (clock >= solveEnds) clock = 0;
+    if (solving) setPlaying(false);
+    else if (target() >= solveEnds) wind(0);
     setSolving(!solving);
   });
   document.getElementById("solve-back").addEventListener("click", () => jump(taken() - 1));
@@ -1513,48 +1530,55 @@
   const frame = (now) => {
     const dt = Math.min(0.05, (now - before) / 1000);
     before = now;
+    const solverPace = (speed * dwell[SOLVER]) / solveEnds;
     if (playing || goal !== null) {
       // Playback lingers where a scene begins, so its caption can be read.
       const here = position / unit(),
         scene = starts.findLastIndex((s) => s <= here + 0.12),
         near = Math.abs(here - starts[scene]) < 0.12;
       const inside = here < starts[scene] + dwell[scene];
-      const waits =
-        playing &&
-        scene === SOLVER &&
-        here >= starts[SOLVER] &&
-        here < starts[SOLVER] + 0.3 &&
-        clock < solveEnds;
-      if (waits && !solving) setSolving(true);
-      const pace = waits
-        ? 0
-        : goal !== null
-          ? (inside ? 0.45 : 0.75) * Math.sign(goal - here)
-          : near
-            ? 0.05
-            : inside
-              ? 0.24
-              : 0.3;
+      const pace =
+        goal !== null
+          ? (scene === SOLVER && inside ? 1 : inside ? 0.45 : 0.75) * Math.sign(goal - here)
+          : scene === SOLVER && inside && here >= starts[SOLVER]
+            ? solverPace
+            : near
+              ? 0.05
+              : inside
+                ? 0.24
+                : 0.3;
       position = clamp(here + pace * dt, 0, finish) * unit();
-      if (goal !== null && Math.abs(goal - here) <= 0.75 * dt) {
+      if (goal !== null && Math.abs(goal - here) <= dt) {
         position = goal * unit();
         goal = null;
       }
       if (playing && position >= finish * unit()) setPlaying(false);
-      scrollTo(0, position);
+      scrollFilm(position);
+    } else {
+      const at = time() - starts[SOLVER];
+      if (Math.abs(scrollY - written) >= 1) {
+        // Someone who scrolls back wants to look, so the solve waits. A few pixels
+        // back can also come from the browser smoothing a forward scroll.
+        furthest = Math.max(furthest, scrollY);
+        if (scrollY < furthest - 12 && at > 0) setSolving(false);
+        position = written = scrollY;
+        movedAt = now;
+      } else if (solving && at > -0.1 && at < dwell[SOLVER] && now - movedAt > 250) {
+        const end = (starts[SOLVER] + dwell[SOLVER]) * unit();
+        scrollFilm(Math.min(end, position + solverPace * dt * unit()));
+        furthest = scrollY;
+      }
     }
     shown = reduced.matches ? time() : shown + (time() - shown) * Math.min(1, dt * 9);
     if (Math.abs(time() - shown) < 0.0005) shown = time();
     const place = locate(shown);
+    clock = clockAt(place.inner[SOLVER]);
+    // Coming from above, the solve starts by itself again.
     if (place.T < 7.3) {
-      if (clock) {
-        clock = 0;
-        setSolving(!reduced.matches);
-      }
-    } else if (solving && place.T > 7.9 && place.T < 8.3) {
-      clock = Math.min(solveEnds, clock + dt * speed);
-      if (clock >= solveEnds) setSolving(false);
+      furthest = 0;
+      if (!solving && !reduced.matches) setSolving(true);
     }
+    setSolving(solving && target() < solveEnds);
     if (document.activeElement !== seek || solving) seek.value = taken();
     pose(place, now / 1000, clock);
     renderer.render(scene, camera);
