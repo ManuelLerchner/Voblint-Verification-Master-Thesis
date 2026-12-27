@@ -767,6 +767,11 @@ jobs:
         with:
           ocaml-compiler: '5'
 
+      # setup-ocaml reads opam-repository from git, which sets no archive cache.
+      # Without one, an upstream outage (gitlab.inria.fr) fails the install.
+      - name: Use the opam archive cache
+        run: opam option --global 'archive-mirrors=["https://opam.ocaml.org/cache"]'
+
       - name: Install OCaml build dependencies
         run: pixi run ocaml-deps-install
 
@@ -1098,6 +1103,11 @@ jobs:
         with:
           ocaml-compiler: '5'
           opam-pin: false
+
+      # setup-ocaml reads opam-repository from git, which sets no archive cache.
+      # Without one, an upstream outage (gitlab.inria.fr) fails the install.
+      - name: Use the opam archive cache
+        run: opam option --global 'archive-mirrors=["https://opam.ocaml.org/cache"]'
 
       - name: Install OCaml dependencies
         run: pixi run ocaml-deps-install
