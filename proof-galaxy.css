@@ -1,0 +1,233 @@
+/* The page shares its frame with the proof map; only the stars, their labels
+   and the card of the selected fact are its own. */
+.galaxy-page .proof-layout {
+  position: relative;
+}
+.galaxy-page .proof-view-tabs a {
+  padding: 7px 13px;
+  border-radius: 3px;
+  color: #81838e;
+  font:
+    12px system-ui,
+    sans-serif;
+  text-decoration: none;
+}
+.galaxy-page .proof-view-tabs a:hover {
+  color: #3c58bf;
+}
+.galaxy-page .proof-view-tabs a[aria-current] {
+  background: #eef1fc;
+  color: #3c58bf;
+}
+.galaxy-page .proof-legend {
+  right: 260px;
+}
+.galaxy-page .proof-legend i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+#sky {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: none;
+}
+#sky.dragging {
+  cursor: grabbing;
+}
+#sky.pointing {
+  cursor: pointer;
+}
+#labels {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+#labels > * {
+  position: absolute;
+  left: 0;
+  top: 0;
+  white-space: nowrap;
+}
+#labels .region {
+  font:
+    600 17px / 1 Georgia,
+    "Times New Roman",
+    serif;
+  text-shadow:
+    0 0 5px var(--bg),
+    0 0 10px var(--bg);
+}
+#labels button {
+  min-height: 28px;
+  padding: 3px 10px;
+  border: 1px solid #cfd8dc;
+  border-radius: 14px;
+  background: rgb(255 255 255 / 0.9);
+  color: #34363d;
+  font:
+    500 12.5px / 1.3 system-ui,
+    sans-serif;
+  cursor: pointer;
+  pointer-events: auto;
+}
+#labels button.result {
+  border-color: #be573b;
+  color: #a5442a;
+}
+#labels button:hover {
+  border-color: #3c58bf;
+  color: #3c58bf;
+}
+#labels button[aria-current="true"] {
+  background: #be573b;
+  border-color: #be573b;
+  color: #fff;
+}
+#hover {
+  left: 0;
+  top: 0;
+  padding: 7px 11px;
+  font: 12px / 1.4 var(--mono);
+  color: #333746;
+}
+#tour h2 {
+  margin: 24px 0 4px;
+  font:
+    600 12px / 1.5 system-ui,
+    sans-serif;
+  color: #34363d;
+}
+#tour .proof-result {
+  padding: 9px 6px;
+  font:
+    13px / 1.35 system-ui,
+    sans-serif;
+}
+#tour .proof-result small {
+  margin-top: 2px;
+  font: 10px / 1.4 var(--mono);
+  color: #80828d;
+}
+#tour .results .proof-result {
+  font-weight: 600;
+  border-left: 3px solid #be573b;
+  padding-left: 10px;
+}
+#tour .proof-result[aria-current="true"] {
+  background: #eef1fc;
+  color: #2c4ac4;
+}
+#fact {
+  position: absolute;
+  right: 24px;
+  top: 72px;
+  width: 300px;
+  max-height: calc(100% - 150px);
+  overflow-y: auto;
+  padding: 18px 20px;
+  background: var(--surface);
+  border: 1px solid #dedee5;
+  border-radius: 6px;
+  box-shadow: 0 5px 24px #29304c12;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: #4b4e59;
+}
+#fact p {
+  margin: 0 0 10px;
+}
+#fact h2 {
+  margin: 0 0 6px;
+  font:
+    400 23px / 1.2 Georgia,
+    "Times New Roman",
+    serif;
+  letter-spacing: -0.4px;
+}
+#fact #fact-kind {
+  margin-bottom: 4px;
+  font-size: 12px;
+  color: #a5442a;
+}
+#fact #fact-name {
+  font: 11px / 1.5 var(--mono);
+  color: #6d707c;
+  overflow-wrap: anywhere;
+}
+#fact a {
+  color: #3c59bb;
+}
+.choice,
+.walk {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.choice button,
+.walk button {
+  flex: 1;
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px solid #dedee7;
+  border-radius: 5px;
+  background: var(--surface);
+  color: #454750;
+  font:
+    500 12.5px system-ui,
+    sans-serif;
+  cursor: pointer;
+}
+.choice button:hover,
+.walk button:hover:enabled {
+  background: #f2f4fc;
+}
+.choice button[aria-pressed="true"] {
+  background: #eef1fc;
+  border-color: #b9c5ee;
+  color: #2c4ac4;
+}
+.walk #tour-next {
+  flex: 2;
+  background: #3c58bf;
+  border-color: #3c58bf;
+  color: #fff;
+}
+.walk #tour-next:hover:enabled {
+  background: #2f48a3;
+}
+.walk button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+#fact summary {
+  padding: 6px 0;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+#chain,
+#direct {
+  max-height: 200px;
+  overflow-y: auto;
+}
+@media (max-width: 1100px) {
+  #fact {
+    width: 260px;
+  }
+}
+@media (max-width: 700px) {
+  #fact {
+    position: static;
+    order: -1;
+    width: auto;
+    max-height: none;
+    margin: 16px;
+  }
+  .galaxy-page .proof-legend {
+    right: 16px;
+    bottom: 58px;
+  }
+}

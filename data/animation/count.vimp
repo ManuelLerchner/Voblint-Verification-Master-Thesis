@@ -1,0 +1,14 @@
+fun count(n) {
+  i = 0;
+  while (i < n) {
+    i = i + 1;
+  }
+  return i;
+}
+
+fun main() {
+  a = count(2);
+  b = count(1);
+  __voblint_check(a == 2);
+  __voblint_check(b == 1);
+}
